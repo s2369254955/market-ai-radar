@@ -297,7 +297,29 @@
     "12b3860e86c9",
     "434017f1b064",
     "5eff1db1b10a",
-    "9b90e2f9f440"
+    "9b90e2f9f440",
+    "b21167ee14ba",
+    "9df1dbf94034",
+    "d11184eaa22b",
+    "44ec612337f2",
+    "94ac865bc234",
+    "2dabfaf0f648",
+    "27efbbc915ef",
+    "fd12d868e6fa",
+    "4a1a6c32f229",
+    "fbe1ed0ab7d6",
+    "a19b0ad81b72",
+    "73db1ca877c7",
+    "e0ae9f93e911",
+    "5be3b085cd87",
+    "03bd1f8ac4a2",
+    "9297a2f93319",
+    "73f37629b615",
+    "036f0a05114b",
+    "06d98bdd6dea",
+    "7c0f3f52185c",
+    "b9d31d04b05a",
+    "5bd39eb69b85"
   ],
   "recent_alerts": [
     {
@@ -455,6 +477,18 @@
       "ts": 1796587225.751505,
       "target": "BTC",
       "summary": "Anthropic、OpenAI 与 Google 据报在 NSA 压力下暂停敏感密码学工作。"
+    },
+    {
+      "time": "2026-12-07 05:00 (北京时间)",
+      "ts": 1796590847.286063,
+      "target": "NVDA",
+      "summary": "美国司法部长Todd Blanche表示没有证据表明黄仁勋或英伟达犯罪，但相关调查仍在继续。"
+    },
+    {
+      "time": "2026-12-07 05:00 (北京时间)",
+      "ts": 1796590847.286063,
+      "target": "Anthropic",
+      "summary": "OpenAI收入大幅不及预期，部分投资者认为这增强了Anthropic的相对吸引力。"
     }
   ]
 }
