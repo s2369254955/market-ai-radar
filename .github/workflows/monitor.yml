@@ -1,9 +1,7 @@
 name: Hourly Market Radar
 
 on:
-  schedule:
-    - cron: '12 * * * *' # 每小时第 12 分钟自动运行（错开整点高峰）
-  workflow_dispatch:     # 允许在网页端随时手动触发测试
+  workflow_dispatch:     # 由每小时整点定时任务准点触发，也支持手动触发测试
 
 permissions:
   contents: write        # 必须开启，用于自动提交 seen.json
