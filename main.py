@@ -209,6 +209,26 @@ def fetch_price_context() -> str:
     except Exception:
         pass
 
+    # Nasdaq-100 Futures (NQ=F) for US tech/equity contract context
+    try:
+        resp = requests.get(
+            "https://query1.finance.yahoo.com/v8/finance/chart/NQ=F",
+            params={"range": "2d", "interval": "1d"},
+            headers=HEADERS,
+            timeout=10,
+        )
+        if resp.ok:
+            result = (resp.json().get("chart", {}).get("result") or [None])[0]
+            if result:
+                meta = result.get("meta", {})
+                price = meta.get("regularMarketPrice")
+                prev = meta.get("chartPreviousClose")
+                if price is not None and prev:
+                    chg_nq = (price - prev) / prev * 100
+                    parts.append(f"纳指100期货(NQ=F) {price:,.1f} ({chg_nq:+.2f}%)")
+    except Exception:
+        pass
+
     # Crypto Fear & Greed Index (Alternative.me)
     try:
         resp = requests.get("https://api.alternative.me/fng/?limit=1", headers=HEADERS, timeout=10)
@@ -219,21 +239,81 @@ def fetch_price_context() -> str:
     except Exception:
         pass
 
-    # BTC Perpetual Funding Rate (OKX public API, accessible from US runners)
+    # BTC Perpetual Derivatives Metrics: try Binance first, fallback to OKX if geo-blocked on US runners
+    got_perp = False
     try:
         resp = requests.get(
-            "https://www.okx.com/api/v5/public/funding-rate",
-            params={"instId": "BTC-USDT-SWAP"},
+            "https://fapi.binance.com/fapi/v1/premiumIndex",
+            params={"symbol": "BTCUSDT"},
             headers=HEADERS,
-            timeout=10,
+            timeout=8,
         )
         if resp.ok:
-            item = (resp.json().get("data") or [None])[0]
-            if item and item.get("fundingRate"):
-                rate_pct = float(item["fundingRate"]) * 100
-                parts.append(f"BTC 永续资金费率 {rate_pct:+.4f}%/8h")
+            d = resp.json()
+            mark = float(d.get("markPrice", 0) or 0)
+            index = float(d.get("indexPrice", 0) or 0)
+            funding = float(d.get("lastFundingRate", 0) or 0) * 100
+            if mark > 0 and index > 0:
+                basis_bps = (mark - index) / index * 10000
+                parts.append(f"币安BTC永续 费率 {funding:+.4f}%/8h · 基差 {basis_bps:+.1f}bps")
+                got_perp = True
     except Exception:
         pass
+
+    if not got_perp:
+        perp_bits = []
+        try:
+            resp = requests.get(
+                "https://www.okx.com/api/v5/public/funding-rate",
+                params={"instId": "BTC-USDT-SWAP"},
+                headers=HEADERS,
+                timeout=10,
+            )
+            if resp.ok:
+                item = (resp.json().get("data") or [None])[0]
+                if item and item.get("fundingRate"):
+                    perp_bits.append(f"费率 {float(item['fundingRate']) * 100:+.4f}%/8h")
+        except Exception:
+            pass
+
+        try:
+            r_mark = requests.get(
+                "https://www.okx.com/api/v5/public/mark-price",
+                params={"instType": "SWAP", "instId": "BTC-USDT-SWAP"},
+                headers=HEADERS,
+                timeout=10,
+            )
+            r_idx = requests.get(
+                "https://www.okx.com/api/v5/market/index-tickers",
+                params={"instId": "BTC-USDT"},
+                headers=HEADERS,
+                timeout=10,
+            )
+            if r_mark.ok and r_idx.ok:
+                mark = float(((r_mark.json().get("data") or [{}])[0]).get("markPx", 0) or 0)
+                index = float(((r_idx.json().get("data") or [{}])[0]).get("idxPx", 0) or 0)
+                if mark > 0 and index > 0:
+                    basis_bps = (mark - index) / index * 10000
+                    perp_bits.append(f"基差 {basis_bps:+.1f}bps")
+        except Exception:
+            pass
+
+        try:
+            r_ls = requests.get(
+                "https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio",
+                params={"ccy": "BTC", "period": "1H"},
+                headers=HEADERS,
+                timeout=10,
+            )
+            if r_ls.ok:
+                row = (r_ls.json().get("data") or [None])[0]
+                if row and len(row) >= 2:
+                    perp_bits.append(f"1H多空比 {float(row[1]):.2f}")
+        except Exception:
+            pass
+
+        if perp_bits:
+            parts.append("BTC永续(" + " · ".join(perp_bits) + ")")
 
     if not parts:
         return "未知（本次未获取到实时行情背景，请在评估 Priced-in 时注明信息不足并降低置信度）"
@@ -416,6 +496,13 @@ SYSTEM_PROMPT_SPEC = {
                     "falsification_signals": [
                         "若出现某具体价格行为或后续数据，则上述主导判断失效"
                     ],
+                    "derivatives_impact": {
+                        "contract_targets": "受影响的币安合约标的（如 BTCUSDT 永续 / NVDA 美股合约 / 纳指联动）",
+                        "perp_bias": "偏多 | 偏空 | 双向插针 | 观望",
+                        "squeeze_risk": "轧空风险 | 多杀多清算风险 | 双向洗盘 | 低",
+                        "volatility_regime": "消息脉冲易插针 | 趋势延续 | 窄幅震荡",
+                        "funding_and_basis_note": "结合资金费率、基差、多空拥挤度及美股盘前/盘中/盘后/周末流动性，对合约价格传导与风控的一句话研判（不超过 60 字，严禁编造具体点位）",
+                    },
                     "missing_info_warning": "当前输入缺失哪些关键信息导致判断受限",
                 }
             ],
@@ -599,6 +686,19 @@ def format_report_markdown(data: dict, price_context: str = "", items: list | No
         falsify = ev.get("falsification_signals") or []
         if falsify:
             lines.append("- **⚠️ 证伪信号**：" + "；".join(str(x) for x in falsify))
+
+        deriv = ev.get("derivatives_impact") or {}
+        if deriv:
+            c_targets = deriv.get("contract_targets") or target
+            bias = deriv.get("perp_bias", "观望")
+            squeeze = deriv.get("squeeze_risk", "低")
+            vol = deriv.get("volatility_regime", "消息脉冲易插针")
+            note = deriv.get("funding_and_basis_note", "")
+            lines.append(
+                f"- **⚡ 合约影响（{c_targets}）**：`{bias}` · 风险：`{squeeze}` · 形态：`{vol}`"
+            )
+            if note:
+                lines.append(f"  - 合约研判：{note}")
 
         if ev.get("missing_info_warning"):
             lines.append(f"- **信息缺口**：{ev['missing_info_warning']}")
