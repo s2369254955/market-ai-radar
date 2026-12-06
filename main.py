@@ -497,6 +497,20 @@ def _score_badge(score) -> str:
     return f"🟡 {val:+d}"
 
 
+def _format_confidence(conf) -> str:
+    try:
+        val = float(conf)
+    except (TypeError, ValueError):
+        return str(conf)
+    if val >= 0.8:
+        label = "高"
+    elif val >= 0.5:
+        label = "中"
+    else:
+        label = "低·待核实"
+    return f"{val:.2f} ({label})"
+
+
 def format_report_markdown(data: dict, price_context: str = "") -> str:
     lines = ["### ⚡ 本小时核心风向"]
     overview = data.get("hourly_overview", "").strip()
@@ -511,7 +525,7 @@ def format_report_markdown(data: dict, price_context: str = "") -> str:
         score = ev.get("sentiment_score") or {}
         st = _score_badge(score.get("short_term_24h", 0))
         mt = _score_badge(score.get("medium_term_1w_1m", 0))
-        conf = score.get("confidence", "unknown")
+        conf = _format_confidence(score.get("confidence", "unknown"))
 
         lines.append("\n---")
         lines.append(f"#### {idx}. 【{target}】重要度 {imp}/10 | 24h: {st} · 中期: {mt} · 置信度: {conf}")
