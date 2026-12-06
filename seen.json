@@ -280,7 +280,24 @@
     "502a63e64b51",
     "d6b67a8fb961",
     "4d5db2fa800c",
-    "88e661daf631"
+    "88e661daf631",
+    "1769d32a1c39",
+    "fb734a59763b",
+    "2628cfa26e3e",
+    "adf65621c020",
+    "6440cbf03ddb",
+    "bf088c1d29cb",
+    "2759e0c859a2",
+    "4583d5994fa8",
+    "da1cf8693082",
+    "17acf8be4937",
+    "b5abfee1a731",
+    "a24cf3c7c34b",
+    "92f4435f301a",
+    "12b3860e86c9",
+    "434017f1b064",
+    "5eff1db1b10a",
+    "9b90e2f9f440"
   ],
   "recent_alerts": [
     {
@@ -432,6 +449,12 @@
       "ts": 1796583631.256803,
       "target": "Anthropic",
       "summary": "微软称 Copilot Fusion 编码代理成本比 Claude Code 低 67%，对 Anthropic 形成竞争压力。"
+    },
+    {
+      "time": "2026-12-07 04:00 (北京时间)",
+      "ts": 1796587225.751505,
+      "target": "BTC",
+      "summary": "Anthropic、OpenAI 与 Google 据报在 NSA 压力下暂停敏感密码学工作。"
     }
   ]
 }
