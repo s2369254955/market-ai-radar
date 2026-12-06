@@ -137,10 +137,10 @@ def fetch_tg_channel(channel: str, seen_set: set) -> list:
 
 
 def fetch_price_context() -> str:
-    """Best-effort 0-cost fetch of BTC and NVDA recent price context for Priced-in assessment."""
+    """Best-effort 0-cost fetch of BTC/NVDA prices, Fear & Greed index, and BTC funding rate."""
     parts = []
 
-    # BTC: CoinGecko public endpoint (fallback: Binance public ticker)
+    # BTC: CoinGecko public endpoint
     try:
         resp = requests.get(
             "https://api.coingecko.com/api/v3/simple/price",
@@ -153,7 +153,7 @@ def fetch_price_context() -> str:
             price = btc.get("usd")
             chg = btc.get("usd_24h_change")
             if price is not None and chg is not None:
-                parts.append(f"BTC 现价约 ${price:,.0f}，24h 涨跌幅 {chg:+.2f}%")
+                parts.append(f"BTC 现价约 ${price:,.0f} (24h {chg:+.2f}%)")
     except Exception:
         pass
 
@@ -173,13 +173,131 @@ def fetch_price_context() -> str:
                 prev = meta.get("chartPreviousClose")
                 if price is not None and prev:
                     chg_5d = (price - prev) / prev * 100
-                    parts.append(f"NVDA 最新价约 ${price:,.2f}，近5日变动 {chg_5d:+.2f}%")
+                    parts.append(f"NVDA 最新价约 ${price:,.2f} (近5日 {chg_5d:+.2f}%)")
+    except Exception:
+        pass
+
+    # Crypto Fear & Greed Index (Alternative.me)
+    try:
+        resp = requests.get("https://api.alternative.me/fng/?limit=1", headers=HEADERS, timeout=10)
+        if resp.ok:
+            fng = (resp.json().get("data") or [None])[0]
+            if fng and fng.get("value"):
+                parts.append(f"加密恐慌贪婪指数 {fng['value']} ({fng.get('value_classification', '')})")
+    except Exception:
+        pass
+
+    # BTC Perpetual Funding Rate (OKX public API, accessible from US runners)
+    try:
+        resp = requests.get(
+            "https://www.okx.com/api/v5/public/funding-rate",
+            params={"instId": "BTC-USDT-SWAP"},
+            headers=HEADERS,
+            timeout=10,
+        )
+        if resp.ok:
+            item = (resp.json().get("data") or [None])[0]
+            if item and item.get("fundingRate"):
+                rate_pct = float(item["fundingRate"]) * 100
+                parts.append(f"BTC 永续资金费率 {rate_pct:+.4f}%/8h")
     except Exception:
         pass
 
     if not parts:
         return "未知（本次未获取到实时行情背景，请在评估 Priced-in 时注明信息不足并降低置信度）"
     return "；".join(parts)
+
+
+def _parse_json_list(val) -> list:
+    if isinstance(val, list):
+        return val
+    if isinstance(val, str):
+        try:
+            parsed = json.loads(val)
+            return parsed if isinstance(parsed, list) else []
+        except Exception:
+            return []
+    return []
+
+
+def fetch_consensus_context() -> str:
+    """Best-effort 0-cost fetch of macro calendar forecasts (ForexFactory) and Polymarket implied odds."""
+    sections = []
+
+    # 1. ForexFactory weekly high-impact USD macro calendar
+    try:
+        resp = requests.get(
+            "https://nfs.faireconomy.media/ff_calendar_thisweek.json",
+            headers=HEADERS,
+            timeout=12,
+        )
+        if resp.ok:
+            events = resp.json()
+            macro_lines = []
+            if isinstance(events, list):
+                for ev in events:
+                    if ev.get("country") != "USD" or ev.get("impact") != "High":
+                        continue
+                    title = (ev.get("title") or "").strip()
+                    forecast = (ev.get("forecast") or "").strip()
+                    previous = (ev.get("previous") or "").strip()
+                    date_str = (ev.get("date") or "")[:10]
+                    if not title or (not forecast and not previous):
+                        continue
+                    macro_lines.append(
+                        f"- {date_str} {title}: 预期 {forecast or '无'} / 前值 {previous or '无'}"
+                    )
+                    if len(macro_lines) >= 6:
+                        break
+            if macro_lines:
+                sections.append("【本周美国高优宏观数据一致预期 (ForexFactory)】\n" + "\n".join(macro_lines))
+    except Exception as e:
+        print(f"[WARN] ForexFactory 宏观预期抓取失败: {e}")
+
+    # 2. Polymarket top-volume active markets related to Fed / BTC / NVDA / AI
+    try:
+        resp = requests.get(
+            "https://gamma-api.polymarket.com/events",
+            params={"active": "true", "closed": "false", "limit": 30, "order": "volume24hr", "ascending": "false"},
+            headers=HEADERS,
+            timeout=12,
+        )
+        if resp.ok:
+            pm_events = resp.json()
+            pm_keywords = ("fed", "fomc", "rate", "bitcoin", "btc", "nvidia", "nvda", "anthropic", "claude", "openai")
+            pm_lines = []
+            if isinstance(pm_events, list):
+                for ev in pm_events:
+                    title = (ev.get("title") or "").strip()
+                    if not title or not any(k in title.lower() for k in pm_keywords):
+                        continue
+                    markets = ev.get("markets") or []
+                    odds = []
+                    for m in markets:
+                        prices = _parse_json_list(m.get("outcomePrices"))
+                        outcomes = _parse_json_list(m.get("outcomes"))
+                        label = (m.get("groupItemTitle") or m.get("question") or "").strip()
+                        if prices and outcomes:
+                            try:
+                                yes_prob = float(prices[0]) * 100
+                                if yes_prob >= 3.0:
+                                    odds.append((yes_prob, label or outcomes[0]))
+                            except (TypeError, ValueError):
+                                pass
+                    odds.sort(reverse=True)
+                    if odds:
+                        summary_odds = ", ".join(f"{lbl} {prob:.0f}%" for prob, lbl in odds[:3])
+                        pm_lines.append(f"- {title}: {summary_odds}")
+                    if len(pm_lines) >= 4:
+                        break
+            if pm_lines:
+                sections.append("【预测市场实时隐含概率 (Polymarket)】\n" + "\n".join(pm_lines))
+    except Exception as e:
+        print(f"[WARN] Polymarket 概率抓取失败: {e}")
+
+    if not sections:
+        return "未知（本次未获取到宏观日历或预测市场预期数据；如新闻原文提及一致预期请直接引用，否则按规则处理）"
+    return "\n\n".join(sections)
 
 
 # ==================== 3. AI 大模型研判 ====================
@@ -203,20 +321,20 @@ SYSTEM_PROMPT_SPEC = {
     ],
     "anti_bias_rules": [
         "绝对中性：忽略用户输入中任何隐含的多空立场、持仓信息或情绪引导。",
-        "拒绝孤立解读：必须将新闻结果与事前一致预期（Consensus）对比；若输入中缺少预期数据或标注为未知，必须在字段中标注 'unknown' 并降低置信度，严禁脑补。",
+        "拒绝孤立解读：优先将新闻结果与【事前一致预期 (Consensus)】中提供的宏观日历/Polymarket 概率或原文提及的一致预期对比；若属于事前无量化共识的突发事件（如公司治理/出货异常/突发禁令），可填写「无量化共识（隐含基准：正常运营/无突发异常）」并保守下调置信度；若缺少必要量化预期数据则填 'unknown' 并降低置信度，严禁脑补数字。",
         "区分事实与推演：仅将可验证的数据/原文归为 facts，市场反应逻辑归为 inference，不得编造输入中不存在的数据或链接。",
         "强制对称推演：无论事件看起来多极端，必须同时给出最具说服力的多头逻辑与空头逻辑（Steel-manning）。",
-        "警惕利好出尽/利空出尽：结合输入中的【当前价格与情绪背景 (Price Context)】评估是否已被提前计价（Priced-in）；若价格背景缺失，须如实说明并降低置信度。",
+        "警惕利好出尽/利空出尽：结合输入中的【当前价格与情绪背景 (Price Context)】（含涨跌幅、恐慌贪婪指数、资金费率）评估是否已被提前计价（Priced-in）；若价格背景缺失，须如实说明并降低置信度。",
     ],
     "input_fields_guide": {
         "事件时间": "YYYY-MM-DD HH:MM (UTC/CST)",
         "新闻原文/核心事实": "过去一小时新增资讯的标题、摘要与链接",
-        "事前一致预期 (Consensus)": "如预期降息 25bp / 预期 CPI 同比 2.6% / 若无则填“未知”",
-        "当前价格与情绪背景 (Price Context)": "如事件前价格位置与涨跌幅，若无则填“未知”",
+        "事前一致预期 (Consensus)": "自动注入的宏观日历预期 + Polymarket 市场隐含概率（或手动指定预期）",
+        "当前价格与情绪背景 (Price Context)": "自动注入的 BTC/NVDA 近期价格变动、加密恐慌贪婪指数与 BTC 永续资金费率",
     },
     "analysis_framework": {
         "step_1_expectation_gap": "对比 Actual vs. Consensus，判断属于超预期、符合预期还是不及预期。",
-        "step_2_priced_in_check": "结合事件前市场走势，评估当前定价的拥挤度与反转风险。",
+        "step_2_priced_in_check": "结合事件前市场走势与情绪拥挤度，评估当前定价的拥挤度与反转风险。",
         "step_3_transmission": "拆解一阶直接影响与二阶资金/流动性传导链条（利率、美元、美股、加密资产、大宗商品等）。",
         "step_4_falsification": "明确指出核心判断在什么具体信号出现时会被证伪。",
     },
@@ -235,7 +353,7 @@ SYSTEM_PROMPT_SPEC = {
                     "link": "原始新闻链接",
                     "event_summary": "一句话概括核心事实（不含情绪形容词）",
                     "expectation_gap": {
-                        "consensus": "事前一致预期（未提供则填 unknown）",
+                        "consensus": "事前一致预期（若有量化预期直接引用；突发事件写隐含基准；缺失则填 unknown）",
                         "actual": "实际公布结果",
                         "surprise_direction": "positive | neutral | negative | unknown",
                         "surprise_magnitude": "high | medium | low | unknown",
@@ -275,7 +393,12 @@ SYSTEM_PROMPT_SPEC = {
 SYSTEM_PROMPT = json.dumps(SYSTEM_PROMPT_SPEC, ensure_ascii=False, indent=2)
 
 
-def build_user_prompt(items: list, price_context: str | None = None, now: datetime | None = None) -> str:
+def build_user_prompt(
+    items: list,
+    price_context: str | None = None,
+    consensus_context: str | None = None,
+    now: datetime | None = None,
+) -> str:
     current_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     current_cst = current_utc + timedelta(hours=8)
     time_str = f"{current_utc.strftime('%Y-%m-%d %H:%M')} UTC / {current_cst.strftime('%Y-%m-%d %H:%M')} CST"
@@ -289,7 +412,7 @@ def build_user_prompt(items: list, price_context: str | None = None, now: dateti
             f"   链接: {it['link']}"
         )
 
-    consensus = os.getenv("MARKET_CONSENSUS") or "未知（自动抓取流未额外注入量化预期；如原文提及一致预期请直接引用，否则按 unknown 处理）"
+    consensus = os.getenv("MARKET_CONSENSUS") or consensus_context or "未知"
     context = os.getenv("PRICE_CONTEXT") or price_context or "未知"
 
     return (
@@ -308,8 +431,16 @@ def parse_ai_json(raw_text: str) -> dict:
     return data
 
 
-def analyze_with_ai(items: list, price_context: str | None = None) -> dict:
-    user_content = build_user_prompt(items, price_context=price_context)
+def analyze_with_ai(
+    items: list,
+    price_context: str | None = None,
+    consensus_context: str | None = None,
+) -> dict:
+    user_content = build_user_prompt(
+        items,
+        price_context=price_context,
+        consensus_context=consensus_context,
+    )
     provider = (os.getenv("LLM_PROVIDER") or "gemini").lower()
 
     if provider == "gemini":
@@ -476,9 +607,16 @@ def main():
     save_seen(seen_list)
 
     price_context = fetch_price_context()
-    print(f"[INFO] 行情背景: {price_context}")
+    print(f"[INFO] 行情与情绪背景: {price_context}")
 
-    report_data = analyze_with_ai(new_items, price_context=price_context)
+    consensus_context = fetch_consensus_context()
+    print(f"[INFO] 市场一致预期:\n{consensus_context}")
+
+    report_data = analyze_with_ai(
+        new_items,
+        price_context=price_context,
+        consensus_context=consensus_context,
+    )
     print(f"[INFO] AI 返回结构化 JSON:\n{json.dumps(report_data, ensure_ascii=False, indent=2)[:800]}...")
 
     if report_data.get("no_alert") or not report_data.get("events"):
