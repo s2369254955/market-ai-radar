@@ -584,19 +584,23 @@ def analyze_with_ai(
         api_key = os.environ["OPENAI_API_KEY"]
         base_url = (os.getenv("OPENAI_BASE_URL") or "https://openrouter.ai/api/v1").rstrip("/")
         model = os.getenv("OPENAI_MODEL") or "deepseek/deepseek-chat-v3-0324:free"
+        reasoning_effort = (os.getenv("OPENAI_REASONING_EFFORT") or "").strip().lower()
+        body = {
+            "model": model,
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_content},
+            ],
+        }
+        if reasoning_effort in ("none", "low", "high", "max"):
+            body["reasoning_effort"] = reasoning_effort
         resp = requests.post(
             f"{base_url}/chat/completions",
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json={
-                "model": model,
-                "temperature": 0.2,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": user_content},
-                ],
-            },
-            timeout=90,
+            json=body,
+            timeout=180,
         )
         resp.raise_for_status()
         raw = resp.json()["choices"][0]["message"]["content"].strip()
