@@ -1,88 +1,56 @@
 # Market AI Radar 📡
 
-自动监控 **比特币 (BTC)**、**英伟达 (NVDA)** 与 **Anthropic (Claude)** 的每小时新闻雷达：
-
-- **每小时自动抓取**：基于 GitHub Actions 定时任务（`cron: "5 * * * *"`），聚合 Google News、CoinDesk、Cointelegraph、Yahoo Finance、TechCrunch AI 等 RSS 新闻源。
-- **持久化去重**：结合 URL 规范化（去除 `utm_*` 等追踪参数）与标题规范化哈希，写入 `data/seen_news.json` 并自动回写仓库，防止重复推送，同时自动清理过期记录。
-- **DeepSeek AI 研判**：调用 DeepSeek API 对新增新闻进行去噪、多空情绪判断、重要性评分（1-5 分）及市场/产业链影响分析。
-- **PushPlus 微信推送**：将研判结果渲染为适配手机端阅读的 HTML 卡片，通过 PushPlus 推送至微信（支持个人及群组推送）。
+**0 成本云端市场雷达**，每小时自动监控 **比特币 (BTC)**、**英伟达 (NVDA)** 与 **Anthropic (Claude)** 及上下游核心动态，通过 AI 大模型降噪研判（仅重要性 `>= 7/10` 时推送），经 PushPlus 以 Markdown 格式直达个人微信。
 
 ---
 
-## 快速部署（GitHub Actions）
+## 整体链路
 
-### 1. 配置 GitHub Secrets（必填）
+```text
+GitHub Actions (Public 公开仓库，每小时第 12 分钟触发)
+   │
+   ▼
+[1. 信息抓取 & 去重] main.py
+   ├── Google News 2小时定向关键词 RSS（BTC / NVDA / Anthropic）
+   ├── 垂直媒体官方 RSS（CoinDesk、Cointelegraph、CNBC Tech、TechCrunch AI、NVIDIA Blog）
+   ├── Telegram 公开快讯频道网页版（watcherguru / wublockchainenglish / News_Of_Alpha，同步 X 大V与华尔街突发）
+   ├── [可选] RSSHub / Nitter 直抓 X 大V（配置 X_RSS_BASE 后自动启用）
+   └── 本地 seen.json 去重（自动 commit 回仓库，同时防止 GitHub Actions 60 天休眠）
+   │
+   ▼
+[2. AI 大模型研判] Gemini API（默认 gemini-2.5-flash 免费层，兼容 OpenAI / OpenRouter / DeepSeek）
+   ├── 过滤水文与重复报道，无重大事件返回 NO_ALERT 静默跳过
+   └── 输出中文 Markdown 简报（情绪方向 + 标的 + 事件摘要 + 影响逻辑 + 原文链接）
+   │
+   ▼
+[3. 微信推送] PushPlus（Markdown 模板直达个人微信）
+```
 
-进入本仓库的 **Settings → Secrets and variables → Actions → Secrets**，点击 **New repository secret** 添加：
+---
+
+## 快速配置（GitHub Secrets）
+
+进入仓库 **Settings → Secrets and variables → Actions → Secrets**，点击 **New repository secret** 添加：
 
 | Secret 名称 | 必填 | 说明 |
 | --- | :---: | --- |
-| `DEEPSEEK_API_KEY` | 是 | DeepSeek API Key（在 [DeepSeek 开放平台](https://platform.deepseek.com/) 获取） |
-| `PUSHPLUS_TOKEN` | 是 | PushPlus Token（在 [PushPlus 官网](https://www.pushplus.plus/) 微信扫码获取） |
-| `PUSHPLUS_TOPIC` | 否 | PushPlus 群组编码（如需一对多群发时填写，个人推送留空即可） |
+| `GEMINI_API_KEY` | 是（默认方案） | Google AI Studio 免费 API Key |
+| `PUSHPLUS_TOKEN` | 是 | PushPlus（推送加）微信推送 Token |
+| `X_RSS_BASE` | 否 | RSSHub / Nitter 实例前缀（如 `https://rsshub.app/twitter/user`），配置后自动直抓 `@saylor`、`@EricBalchunas`、`@NickTimiraos`、`@SemiAnalysis_`、`@AnthropicAI`、`@DeItaone` |
+| `OPENAI_API_KEY` | 否 | 如改用 OpenRouter / DeepSeek 等 OpenAI 兼容接口时填写 |
 
-### 2. 可选配置（Repository Variables）
+### 切换为 DeepSeek / OpenRouter（可选）
 
-进入 **Settings → Secrets and variables → Actions → Variables**，可按需覆盖默认参数：
+在 **Settings → Secrets and variables → Actions → Variables** 中设置：
 
-| Variable 名称 | 默认值 | 说明 |
-| --- | --- | --- |
-| `DEEPSEEK_MODEL` | `deepseek-chat` | DeepSeek 模型名称（如 `deepseek-chat`、`deepseek-reasoner`） |
-| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek API 地址 |
-| `PUSHPLUS_CHANNEL` | `wechat` | PushPlus 推送渠道（默认 `wechat`） |
-| `LOOKBACK_HOURS` | `6` | 抓取回溯时间窗口（小时），配合去重机制可避免漏抓 |
-| `MAX_ITEMS_PER_TOPIC` | `10` | 单次每个标的最多送入 AI 分析的新闻条数 |
-| `RETENTION_DAYS` | `7` | `data/seen_news.json` 去重记录保留天数 |
-| `MIN_IMPORTANCE_SCORE` | `1` | 最低推送重要度阈值（1-5；设为 `3` 可仅推送中高重要度快讯） |
+- `LLM_PROVIDER`：`openai`
+- `OPENAI_BASE_URL`：如 `https://api.deepseek.com/v1`（默认 `https://openrouter.ai/api/v1`）
+- `OPENAI_MODEL`：如 `deepseek-chat`（默认 `deepseek/deepseek-chat-v3-0324:free`）
 
-### 3. 开启与手动测试
-
-1. 打开仓库的 **Actions** 标签页，选择 **Market AI Radar** 工作流。
-2. 点击右侧 **Run workflow** 即可立即手动触发一次测试（可勾选 `dry_run` 仅试运行不推送）。
-3. 之后工作流将按每小时第 5 分钟自动运行，并在有新新闻处理完成后自动提交更新 `data/seen_news.json`（提交信息含 `[skip ci]`）。
+并在 **Secrets** 中配置 `OPENAI_API_KEY`。
 
 ---
 
-## 本地运行与测试
+## 手动测试
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-cp .env.example .env
-# 编辑 .env 填入 DEEPSEEK_API_KEY 和 PUSHPLUS_TOKEN
-
-# 仅测试 RSS 抓取与去重（不消耗 DeepSeek 额度，不推送）
-python -m src.main --skip-ai
-
-# 完整试运行（调用 DeepSeek 研判，但不推送微信、不写 seen_news.json）
-python -m src.main --dry-run
-
-# 正式运行
-python -m src.main
-
-# 运行单元测试
-python -m unittest discover -s tests -v
-```
-
----
-
-## 项目结构
-
-```text
-market-ai-radar/
-├── .github/workflows/market_radar.yml   # 每小时定时任务 + 自动提交去重状态
-├── data/seen_news.json                  # 持久化去重记录
-├── src/
-│   ├── config.py                        # 监控标的、RSS 源与环境变量配置
-│   ├── fetcher.py                       # RSS 爬虫、时间过滤与 HTML 清洗
-│   ├── dedup.py                         # URL + 标题双维度去重与过期清理
-│   ├── analyzer.py                      # DeepSeek AI 研判与结构化解析
-│   ├── notifier.py                      # PushPlus 微信 HTML 渲染与发送
-│   └── main.py                          # 主流程入口
-├── tests/test_pipeline.py               # 单元测试
-├── .env.example
-├── requirements.txt
-└── README.md
-```
+进入仓库 **Actions → Hourly Market Radar → Run workflow** 即可随时手动触发测试。
