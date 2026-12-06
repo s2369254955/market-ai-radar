@@ -47,25 +47,50 @@ KEYWORDS = [
 
 SEEN_FILE = Path("seen.json")
 MAX_SEEN = 500
+MAX_AI_ITEMS = 35
+LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS") or "4")
+EVENT_MEMORY_HOURS = int(os.getenv("EVENT_MEMORY_HOURS") or "12")
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MarketRadarBot/1.0)"}
 BEIJING_TZ = timezone(timedelta(hours=8))
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
+_NON_WORD_RE = re.compile(r"[^\w\u4e00-\u9fff]+")
 
 
-# ==================== 2. 去重与抓取逻辑 ====================
+# ==================== 2. 去重、事件记忆与抓取逻辑 ====================
 
-def load_seen() -> list:
-    if SEEN_FILE.exists():
-        try:
-            return json.loads(SEEN_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            return []
-    return []
+def load_state(now: datetime | None = None) -> tuple[list, list]:
+    """Load (seen_ids, recent_alerts) from seen.json; backwards-compatible with legacy list format."""
+    if not SEEN_FILE.exists():
+        return [], []
+    try:
+        raw = json.loads(SEEN_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return [], []
+
+    if isinstance(raw, list):
+        return raw, []
+
+    if isinstance(raw, dict):
+        seen_ids = raw.get("seen_ids") if isinstance(raw.get("seen_ids"), list) else []
+        alerts = raw.get("recent_alerts") if isinstance(raw.get("recent_alerts"), list) else []
+        now_ts = (now or datetime.now(timezone.utc)).timestamp()
+        cutoff_ts = now_ts - EVENT_MEMORY_HOURS * 3600
+        fresh_alerts = [
+            a for a in alerts
+            if isinstance(a, dict) and float(a.get("ts", 0) or 0) >= cutoff_ts
+        ]
+        return seen_ids, fresh_alerts[-40:]
+
+    return [], []
 
 
-def save_seen(seen_list: list):
+def save_state(seen_list: list, recent_alerts: list):
+    payload = {
+        "seen_ids": seen_list[-MAX_SEEN:],
+        "recent_alerts": recent_alerts[-40:],
+    }
     SEEN_FILE.write_text(
-        json.dumps(seen_list[-MAX_SEEN:], ensure_ascii=False, indent=2),
+        json.dumps(payload, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 
@@ -79,8 +104,8 @@ def is_relevant(text: str) -> bool:
     return any(k in lower for k in KEYWORDS)
 
 
-def _to_beijing_time(raw_str: str = "", parsed_struct=None) -> str:
-    """Convert RSS/Atom/ISO timestamp into Beijing time (YYYY-MM-DD HH:MM 北京时间)."""
+def _parse_datetime(raw_str: str = "", parsed_struct=None) -> tuple[datetime | None, str]:
+    """Parse RSS/Atom/ISO timestamp into (utc_datetime, Beijing time string)."""
     dt = None
     if parsed_struct:
         try:
@@ -99,13 +124,60 @@ def _to_beijing_time(raw_str: str = "", parsed_struct=None) -> str:
                 dt = None
 
     if dt is None:
-        return ""
+        return None, ""
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(BEIJING_TZ).strftime("%Y-%m-%d %H:%M (北京时间)")
+    dt_utc = dt.astimezone(timezone.utc)
+    bj_str = dt_utc.astimezone(BEIJING_TZ).strftime("%Y-%m-%d %H:%M (北京时间)")
+    return dt_utc, bj_str
 
 
-def fetch_rss(name: str, url: str, seen_set: set, check_kw: bool = False) -> list:
+def _to_beijing_time(raw_str: str = "", parsed_struct=None) -> str:
+    """Convert RSS/Atom/ISO timestamp into Beijing time (YYYY-MM-DD HH:MM 北京时间)."""
+    _, bj_str = _parse_datetime(raw_str, parsed_struct)
+    return bj_str
+
+
+def select_balanced_items(items: list, limit: int = MAX_AI_ITEMS) -> list:
+    """Deduplicate identical titles within the batch and round-robin across sources (newest first)."""
+    seen_titles = set()
+    by_source: dict[str, list] = {}
+
+    sorted_items = sorted(items, key=lambda x: float(x.get("published_ts", 0) or 0), reverse=True)
+    for it in sorted_items:
+        norm_title = _NON_WORD_RE.sub("", (it.get("title") or "").lower())[:80]
+        if norm_title and norm_title in seen_titles:
+            continue
+        if norm_title:
+            seen_titles.add(norm_title)
+        src = it.get("source", "other")
+        by_source.setdefault(src, []).append(it)
+
+    selected = []
+    source_keys = list(by_source.keys())
+    while len(selected) < limit and source_keys:
+        next_keys = []
+        for src in source_keys:
+            bucket = by_source[src]
+            if bucket:
+                selected.append(bucket.pop(0))
+                if len(selected) >= limit:
+                    break
+            if bucket:
+                next_keys.append(src)
+        source_keys = next_keys
+
+    selected.sort(key=lambda x: float(x.get("published_ts", 0) or 0), reverse=True)
+    return selected
+
+
+def fetch_rss(
+    name: str,
+    url: str,
+    seen_set: set,
+    check_kw: bool = False,
+    cutoff: datetime | None = None,
+) -> list:
     items = []
     try:
         resp = requests.get(url, headers=HEADERS, timeout=15)
@@ -114,10 +186,12 @@ def fetch_rss(name: str, url: str, seen_set: set, check_kw: bool = False) -> lis
             title = entry.get("title", "").strip()
             link = entry.get("link", "").strip()
             summary = re.sub(r"<[^>]+>", "", entry.get("summary", ""))[:260].strip()
-            published = _to_beijing_time(
+            dt_utc, published = _parse_datetime(
                 entry.get("published", "") or entry.get("updated", ""),
                 entry.get("published_parsed") or entry.get("updated_parsed"),
             )
+            if cutoff is not None and (dt_utc is None or dt_utc < cutoff):
+                continue
             uid = make_id(link or title)
             if not title or uid in seen_set:
                 continue
@@ -130,13 +204,18 @@ def fetch_rss(name: str, url: str, seen_set: set, check_kw: bool = False) -> lis
                 "summary": summary,
                 "link": link,
                 "published": published,
+                "published_ts": dt_utc.timestamp() if dt_utc else 0.0,
             })
     except Exception as e:
         print(f"[WARN] RSS {name} 抓取失败: {e}")
     return items
 
 
-def fetch_tg_channel(channel: str, seen_set: set) -> list:
+def fetch_tg_channel(
+    channel: str,
+    seen_set: set,
+    cutoff: datetime | None = None,
+) -> list:
     items = []
     url = f"https://t.me/s/{channel}"
     try:
@@ -151,7 +230,9 @@ def fetch_tg_channel(channel: str, seen_set: set) -> list:
                 continue
             text = text_el.get_text(" ", strip=True)
             link = link_el["href"] if link_el and link_el.has_attr("href") else url
-            published = _to_beijing_time(time_el.get("datetime", "") if time_el else "")
+            dt_utc, published = _parse_datetime(time_el.get("datetime", "") if time_el else "")
+            if cutoff is not None and (dt_utc is None or dt_utc < cutoff):
+                continue
             uid = make_id(link)
             if uid in seen_set or not is_relevant(text):
                 continue
@@ -162,6 +243,7 @@ def fetch_tg_channel(channel: str, seen_set: set) -> list:
                 "summary": text[:300],
                 "link": link,
                 "published": published,
+                "published_ts": dt_utc.timestamp() if dt_utc else 0.0,
             })
     except Exception as e:
         print(f"[WARN] TG {channel} 抓取失败: {e}")
@@ -428,6 +510,7 @@ SYSTEM_PROMPT_SPEC = {
     ),
     "noise_filtering_rules": [
         "严格降噪：忽略无关新闻、重复报道、纯水文、普通价格复盘或无实质影响的小道消息。",
+        "事件级去重：若某新闻与【近12小时已推送事件】属于同一事件且无实质性新进展（如新数据、官方回应、局势反转），必须忽略，避免连续几小时重复推送同一事件。",
         "仅保留重要性 >= 7/10 的事件；最多精选 4 条，按重要性从高到低排序。",
         "若本小时没有任何值得提醒的重要事件，必须返回 {\"no_alert\": true, \"hourly_overview\": \"\", \"events\": []}。",
     ],
@@ -517,6 +600,7 @@ def build_user_prompt(
     items: list,
     price_context: str | None = None,
     consensus_context: str | None = None,
+    recent_alerts: list | None = None,
     now: datetime | None = None,
 ) -> str:
     current_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
@@ -524,7 +608,7 @@ def build_user_prompt(
     time_str = f"{current_utc.strftime('%Y-%m-%d %H:%M')} UTC / {current_cst.strftime('%Y-%m-%d %H:%M')} CST"
 
     news_lines = []
-    for i, it in enumerate(items[:35], 1):
+    for i, it in enumerate(items[:MAX_AI_ITEMS], 1):
         pub_part = f" | {it['published']}" if it.get("published") else ""
         news_lines.append(
             f"{i}. [{it['source']}{pub_part}] {it['title']}\n"
@@ -535,11 +619,25 @@ def build_user_prompt(
     consensus = os.getenv("MARKET_CONSENSUS") or consensus_context or "未知"
     context = os.getenv("PRICE_CONTEXT") or price_context or "未知"
 
+    recent_block = ""
+    if recent_alerts:
+        alert_lines = [
+            f"- [{a.get('time', '')}] [{a.get('target', '')}] {a.get('summary', '')}"
+            for a in recent_alerts[-15:]
+            if a.get("summary")
+        ]
+        if alert_lines:
+            recent_block = (
+                f"\n\n【近{EVENT_MEMORY_HOURS}小时已推送事件（无实质新进展请勿重复播报）】：\n"
+                + "\n".join(alert_lines)
+            )
+
     return (
         f"【事件时间】：{time_str}\n\n"
         f"【新闻原文/核心事实】：\n" + "\n\n".join(news_lines) + "\n\n"
         f"【事前一致预期 (Consensus)】：\n{consensus}\n\n"
         f"【当前价格与情绪背景 (Price Context)】：\n{context}"
+        f"{recent_block}"
     )
 
 
@@ -555,11 +653,13 @@ def analyze_with_ai(
     items: list,
     price_context: str | None = None,
     consensus_context: str | None = None,
+    recent_alerts: list | None = None,
 ) -> dict:
     user_content = build_user_prompt(
         items,
         price_context=price_context,
         consensus_context=consensus_context,
+        recent_alerts=recent_alerts,
     )
     provider = (os.getenv("LLM_PROVIDER") or "gemini").lower()
 
@@ -741,31 +841,34 @@ def send_wechat_pushplus(title: str, content: str):
 # ==================== 5. 主流程 ====================
 
 def main():
-    seen_list = load_seen()
+    now_utc = datetime.now(timezone.utc)
+    cutoff = now_utc - timedelta(hours=LOOKBACK_HOURS)
+    seen_list, recent_alerts = load_state(now=now_utc)
     seen_set = set(seen_list)
     new_items = []
 
     for name, url in RSS_FEEDS.items():
         need_kw = not name.startswith("GNews-") and name != "NVIDIA-Blog"
-        new_items.extend(fetch_rss(name, url, seen_set, check_kw=need_kw))
+        new_items.extend(fetch_rss(name, url, seen_set, check_kw=need_kw, cutoff=cutoff))
 
     for ch in TG_CHANNELS:
-        new_items.extend(fetch_tg_channel(ch, seen_set))
+        new_items.extend(fetch_tg_channel(ch, seen_set, cutoff=cutoff))
 
     x_rss_base = os.getenv("X_RSS_BASE", "").rstrip("/")
     if x_rss_base:
         for handle in X_ACCOUNTS:
-            new_items.extend(fetch_rss(f"X/@{handle}", f"{x_rss_base}/{handle}", seen_set, check_kw=False))
+            new_items.extend(
+                fetch_rss(f"X/@{handle}", f"{x_rss_base}/{handle}", seen_set, check_kw=False, cutoff=cutoff)
+            )
 
-    print(f"[INFO] 本次抓取到 {len(new_items)} 条新增资讯")
-    if not new_items:
+    selected_items = select_balanced_items(new_items, limit=MAX_AI_ITEMS)
+    print(
+        f"[INFO] 过去 {LOOKBACK_HOURS}h 内抓到 {len(new_items)} 条新增资讯，"
+        f"均衡去重后送入 AI {len(selected_items)} 条（近 {EVENT_MEMORY_HOURS}h 已推事件记忆 {len(recent_alerts)} 条）"
+    )
+    if not selected_items:
+        save_state(seen_list, recent_alerts)
         return
-
-    for it in new_items:
-        if it["id"] not in seen_set:
-            seen_list.append(it["id"])
-            seen_set.add(it["id"])
-    save_seen(seen_list)
 
     price_context = fetch_price_context()
     print(f"[INFO] 行情与情绪背景: {price_context}")
@@ -774,19 +877,37 @@ def main():
     print(f"[INFO] 市场一致预期:\n{consensus_context}")
 
     report_data = analyze_with_ai(
-        new_items,
+        selected_items,
         price_context=price_context,
         consensus_context=consensus_context,
+        recent_alerts=recent_alerts,
     )
     print(f"[INFO] AI 返回结构化 JSON:\n{json.dumps(report_data, ensure_ascii=False, indent=2)[:800]}...")
 
     if report_data.get("no_alert") or not report_data.get("events"):
         print("[INFO] 本小时无重大影响事件，静默不推送。")
-        return
+    else:
+        markdown_report = format_report_markdown(report_data, price_context=price_context, items=selected_items)
+        bj_now = now_utc.astimezone(BEIJING_TZ)
+        send_wechat_pushplus(f"📡 市场雷达 | BTC·NVDA·Anthropic ({bj_now.strftime('%m-%d %H:%M')})", markdown_report)
 
-    markdown_report = format_report_markdown(report_data, price_context=price_context, items=new_items)
-    bj_time = (datetime.now(timezone.utc) + timedelta(hours=8)).strftime("%m-%d %H:%M")
-    send_wechat_pushplus(f"📡 市场雷达 | BTC·NVDA·Anthropic ({bj_time})", markdown_report)
+        bj_label = bj_now.strftime("%Y-%m-%d %H:%M (北京时间)")
+        for ev in report_data.get("events", []):
+            summary = (ev.get("event_summary") or "").strip()
+            if summary:
+                recent_alerts.append({
+                    "time": bj_label,
+                    "ts": now_utc.timestamp(),
+                    "target": ev.get("target", ""),
+                    "summary": summary[:160],
+                })
+
+    # 仅将实际送入 AI 研判的条目标记为已读，并在推送完成后再落盘，防止漏报或中途报错丢失
+    for it in selected_items:
+        if it["id"] not in seen_set:
+            seen_list.append(it["id"])
+            seen_set.add(it["id"])
+    save_state(seen_list, recent_alerts)
 
 
 if __name__ == "__main__":
