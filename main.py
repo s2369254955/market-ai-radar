@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -271,11 +272,11 @@ def fetch_price_context() -> str:
     except Exception:
         pass
 
-    # NVDA: Yahoo Finance public chart endpoint (5d window)
+    # NVDA: Yahoo Finance public chart endpoint (5d window + pre/post market if available)
     try:
         resp = requests.get(
             "https://query1.finance.yahoo.com/v8/finance/chart/NVDA",
-            params={"range": "5d", "interval": "1d"},
+            params={"range": "5d", "interval": "1d", "includePrePost": "true"},
             headers=HEADERS,
             timeout=10,
         )
@@ -287,7 +288,14 @@ def fetch_price_context() -> str:
                 prev = meta.get("chartPreviousClose")
                 if price is not None and prev:
                     chg_5d = (price - prev) / prev * 100
-                    parts.append(f"NVDA 最新价约 ${price:,.2f} (近5日 {chg_5d:+.2f}%)")
+                    nvda_str = f"NVDA 现价 ${price:,.2f} (近5日 {chg_5d:+.2f}%)"
+                    for ext_key, ext_label in (("preMarketPrice", "盘前"), ("postMarketPrice", "盘后")):
+                        ext_px = meta.get(ext_key)
+                        if ext_px is not None and price:
+                            ext_chg = (ext_px - price) / price * 100
+                            nvda_str += f" · {ext_label} ${ext_px:,.2f} ({ext_chg:+.2f}%)"
+                            break
+                    parts.append(nvda_str)
     except Exception:
         pass
 
@@ -649,6 +657,36 @@ def parse_ai_json(raw_text: str) -> dict:
     return data
 
 
+def _post_with_retry(
+    url: str,
+    *,
+    json_body: dict,
+    headers: dict | None = None,
+    timeout: int = 60,
+    retries: int = 2,
+    delay: int = 5,
+) -> requests.Response:
+    """POST with lightweight retry on network errors, 429, or 5xx responses."""
+    last_exc = None
+    for attempt in range(retries + 1):
+        try:
+            resp = requests.post(url, headers=headers, json=json_body, timeout=timeout)
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries:
+                print(f"[WARN] 请求返回 HTTP {resp.status_code}，{delay}s 后重试 ({attempt + 1}/{retries})...")
+                time.sleep(delay)
+                continue
+            resp.raise_for_status()
+            return resp
+        except requests.RequestException as exc:
+            last_exc = exc
+            if attempt < retries:
+                print(f"[WARN] 请求异常 ({exc})，{delay}s 后重试 ({attempt + 1}/{retries})...")
+                time.sleep(delay)
+            else:
+                raise
+    raise last_exc
+
+
 def analyze_with_ai(
     items: list,
     price_context: str | None = None,
@@ -675,8 +713,7 @@ def analyze_with_ai(
                 "responseMimeType": "application/json",
             },
         }
-        resp = requests.post(url, json=payload, timeout=90)
-        resp.raise_for_status()
+        resp = _post_with_retry(url, json_body=payload, timeout=120)
         raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
         return parse_ai_json(raw)
 
@@ -696,13 +733,12 @@ def analyze_with_ai(
         }
         if reasoning_effort in ("none", "low", "high", "max"):
             body["reasoning_effort"] = reasoning_effort
-        resp = requests.post(
+        resp = _post_with_retry(
             f"{base_url}/chat/completions",
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json=body,
+            json_body=body,
             timeout=180,
         )
-        resp.raise_for_status()
         raw = resp.json()["choices"][0]["message"]["content"].strip()
         return parse_ai_json(raw)
 
@@ -819,23 +855,54 @@ def format_report_markdown(data: dict, price_context: str = "", items: list | No
     return "\n".join(lines)
 
 
+def build_push_title(report_data: dict, bj_now: datetime) -> str:
+    """Build a compact WeChat preview title (<= 16 chars) so it won't be truncated."""
+    events = report_data.get("events") or []
+    tags = []
+    seen_targets = set()
+    for ev in events:
+        raw_t = str(ev.get("target") or "").strip()
+        short_t = "Anthro" if raw_t.lower().startswith("anthro") else (raw_t[:6] or "市场")
+        if short_t in seen_targets:
+            continue
+        seen_targets.add(short_t)
+        st = (ev.get("sentiment_score") or {}).get("short_term_24h", 0)
+        try:
+            st_val = int(st)
+        except (TypeError, ValueError):
+            st_val = 0
+        dot = "🟢" if st_val >= 2 else ("🔴" if st_val <= -2 else "🟡")
+        tags.append(f"{dot}{short_t}({st_val:+d})")
+        if len(tags) >= 2:
+            break
+
+    if not tags:
+        return f"📡市场雷达 {bj_now.strftime('%H:%M')}"
+    if len(tags) == 1:
+        imp = events[0].get("importance", "")
+        suffix = f" {imp}/10" if imp else ""
+        return f"{tags[0]}{suffix}"
+    return " ".join(tags)
+
+
 def send_wechat_pushplus(title: str, content: str):
     token = os.environ["PUSHPLUS_TOKEN"]
-    resp = requests.post(
+    resp = _post_with_retry(
         "https://www.pushplus.plus/send",
-        json={
+        json_body={
             "token": token,
             "title": title,
             "content": content,
             "template": "markdown",
         },
         timeout=20,
+        retries=2,
+        delay=5,
     )
-    resp.raise_for_status()
     res = resp.json()
     if res.get("code") != 200:
         raise RuntimeError(f"PushPlus 推送失败: {res}")
-    print("[INFO] 微信推送成功！")
+    print(f"[INFO] 微信推送成功！标题: {title}")
 
 
 # ==================== 5. 主流程 ====================
@@ -889,7 +956,8 @@ def main():
     else:
         markdown_report = format_report_markdown(report_data, price_context=price_context, items=selected_items)
         bj_now = now_utc.astimezone(BEIJING_TZ)
-        send_wechat_pushplus(f"📡 市场雷达 | BTC·NVDA·Anthropic ({bj_now.strftime('%m-%d %H:%M')})", markdown_report)
+        push_title = build_push_title(report_data, bj_now)
+        send_wechat_pushplus(push_title, markdown_report)
 
         bj_label = bj_now.strftime("%Y-%m-%d %H:%M (北京时间)")
         for ev in report_data.get("events", []):
