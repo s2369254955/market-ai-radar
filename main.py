@@ -1,8 +1,10 @@
+import calendar
 import hashlib
 import json
 import os
 import re
 from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import feedparser
@@ -46,6 +48,7 @@ KEYWORDS = [
 SEEN_FILE = Path("seen.json")
 MAX_SEEN = 500
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MarketRadarBot/1.0)"}
+BEIJING_TZ = timezone(timedelta(hours=8))
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
 
@@ -76,6 +79,32 @@ def is_relevant(text: str) -> bool:
     return any(k in lower for k in KEYWORDS)
 
 
+def _to_beijing_time(raw_str: str = "", parsed_struct=None) -> str:
+    """Convert RSS/Atom/ISO timestamp into Beijing time (YYYY-MM-DD HH:MM 北京时间)."""
+    dt = None
+    if parsed_struct:
+        try:
+            dt = datetime.fromtimestamp(calendar.timegm(parsed_struct), tz=timezone.utc)
+        except Exception:
+            dt = None
+
+    if dt is None and raw_str:
+        s = raw_str.strip()
+        try:
+            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except Exception:
+            try:
+                dt = parsedate_to_datetime(s)
+            except Exception:
+                dt = None
+
+    if dt is None:
+        return ""
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(BEIJING_TZ).strftime("%Y-%m-%d %H:%M (北京时间)")
+
+
 def fetch_rss(name: str, url: str, seen_set: set, check_kw: bool = False) -> list:
     items = []
     try:
@@ -85,7 +114,10 @@ def fetch_rss(name: str, url: str, seen_set: set, check_kw: bool = False) -> lis
             title = entry.get("title", "").strip()
             link = entry.get("link", "").strip()
             summary = re.sub(r"<[^>]+>", "", entry.get("summary", ""))[:260].strip()
-            published = entry.get("published", "") or entry.get("updated", "")
+            published = _to_beijing_time(
+                entry.get("published", "") or entry.get("updated", ""),
+                entry.get("published_parsed") or entry.get("updated_parsed"),
+            )
             uid = make_id(link or title)
             if not title or uid in seen_set:
                 continue
@@ -119,7 +151,7 @@ def fetch_tg_channel(channel: str, seen_set: set) -> list:
                 continue
             text = text_el.get_text(" ", strip=True)
             link = link_el["href"] if link_el and link_el.has_attr("href") else url
-            published = time_el.get("datetime", "") if time_el else ""
+            published = _to_beijing_time(time_el.get("datetime", "") if time_el else "")
             uid = make_id(link)
             if uid in seen_set or not is_relevant(text):
                 continue
@@ -351,6 +383,7 @@ SYSTEM_PROMPT_SPEC = {
                     "importance": "整数，7 到 10",
                     "source": "原始来源名称",
                     "link": "原始新闻链接",
+                    "published_at": "新闻发布时间（北京时间，直接沿用输入中的 YYYY-MM-DD HH:MM (北京时间)）",
                     "event_summary": "一句话概括核心事实（不含情绪形容词）",
                     "expectation_gap": {
                         "consensus": "事前一致预期（若有量化预期直接引用；突发事件写隐含基准；缺失则填 unknown）",
@@ -511,7 +544,13 @@ def _format_confidence(conf) -> str:
     return f"{val:.2f} ({label})"
 
 
-def format_report_markdown(data: dict, price_context: str = "") -> str:
+def format_report_markdown(data: dict, price_context: str = "", items: list | None = None) -> str:
+    published_by_link = {
+        it["link"]: it["published"]
+        for it in (items or [])
+        if it.get("link") and it.get("published")
+    }
+
     lines = ["### ⚡ 本小时核心风向"]
     overview = data.get("hourly_overview", "").strip()
     if overview:
@@ -568,6 +607,10 @@ def format_report_markdown(data: dict, price_context: str = "") -> str:
         source = ev.get("source", "查看原文")
         if link:
             lines.append(f"- **来源**：[{source}]({link})")
+
+        pub_time = published_by_link.get(link) or ev.get("published_at") or ""
+        if pub_time:
+            lines.append(f"- **发布时间**：{pub_time}")
 
     return "\n".join(lines)
 
@@ -637,7 +680,7 @@ def main():
         print("[INFO] 本小时无重大影响事件，静默不推送。")
         return
 
-    markdown_report = format_report_markdown(report_data, price_context=price_context)
+    markdown_report = format_report_markdown(report_data, price_context=price_context, items=new_items)
     bj_time = (datetime.now(timezone.utc) + timedelta(hours=8)).strftime("%m-%d %H:%M")
     send_wechat_pushplus(f"📡 市场雷达 | BTC·NVDA·Anthropic ({bj_time})", markdown_report)
 
