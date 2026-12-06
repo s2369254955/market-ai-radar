@@ -1,0 +1,81 @@
+name: Market AI Radar
+
+on:
+  schedule:
+    # 每小时第 5 分钟执行一次（避开整点高峰，减少 GitHub Actions 调度延迟）
+    - cron: "5 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "试运行（不推送微信，也不更新去重记录）"
+        required: false
+        default: false
+        type: boolean
+      force_notify:
+        description: "强制推送（忽略 MIN_IMPORTANCE_SCORE 阈值）"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-ai-radar
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Market AI Radar
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          PUSHPLUS_TOPIC: ${{ secrets.PUSHPLUS_TOPIC }}
+          DEEPSEEK_BASE_URL: ${{ vars.DEEPSEEK_BASE_URL }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+          PUSHPLUS_CHANNEL: ${{ vars.PUSHPLUS_CHANNEL }}
+          LOOKBACK_HOURS: ${{ vars.LOOKBACK_HOURS }}
+          MAX_ITEMS_PER_TOPIC: ${{ vars.MAX_ITEMS_PER_TOPIC }}
+          RETENTION_DAYS: ${{ vars.RETENTION_DAYS }}
+          MIN_IMPORTANCE_SCORE: ${{ vars.MIN_IMPORTANCE_SCORE }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ "${{ inputs.force_notify }}" = "true" ]; then
+            ARGS="$ARGS --force-notify"
+          fi
+          python -m src.main $ARGS
+
+      - name: Commit updated dedup state
+        if: inputs.dry_run != true
+        run: |
+          if git diff --quiet data/seen_news.json; then
+            echo "No changes in data/seen_news.json; skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/seen_news.json
+          git commit -m "chore(radar): update seen_news.json [skip ci]"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin HEAD:"${GITHUB_REF_NAME}"
