@@ -46,6 +46,7 @@ KEYWORDS = [
 SEEN_FILE = Path("seen.json")
 MAX_SEEN = 500
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MarketRadarBot/1.0)"}
+_CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
 
 # ==================== 2. 去重与抓取逻辑 ====================
@@ -84,6 +85,7 @@ def fetch_rss(name: str, url: str, seen_set: set, check_kw: bool = False) -> lis
             title = entry.get("title", "").strip()
             link = entry.get("link", "").strip()
             summary = re.sub(r"<[^>]+>", "", entry.get("summary", ""))[:260].strip()
+            published = entry.get("published", "") or entry.get("updated", "")
             uid = make_id(link or title)
             if not title or uid in seen_set:
                 continue
@@ -95,6 +97,7 @@ def fetch_rss(name: str, url: str, seen_set: set, check_kw: bool = False) -> lis
                 "title": title,
                 "summary": summary,
                 "link": link,
+                "published": published,
             })
     except Exception as e:
         print(f"[WARN] RSS {name} 抓取失败: {e}")
@@ -111,10 +114,12 @@ def fetch_tg_channel(channel: str, seen_set: set) -> list:
         for wrap in msgs:
             text_el = wrap.select_one(".tgme_widget_message_text")
             link_el = wrap.select_one("a.tgme_widget_message_date")
+            time_el = wrap.select_one("time")
             if not text_el:
                 continue
             text = text_el.get_text(" ", strip=True)
             link = link_el["href"] if link_el and link_el.has_attr("href") else url
+            published = time_el.get("datetime", "") if time_el else ""
             uid = make_id(link)
             if uid in seen_set or not is_relevant(text):
                 continue
@@ -124,42 +129,187 @@ def fetch_tg_channel(channel: str, seen_set: set) -> list:
                 "title": text[:140],
                 "summary": text[:300],
                 "link": link,
+                "published": published,
             })
     except Exception as e:
         print(f"[WARN] TG {channel} 抓取失败: {e}")
     return items
 
 
+def fetch_price_context() -> str:
+    """Best-effort 0-cost fetch of BTC and NVDA recent price context for Priced-in assessment."""
+    parts = []
+
+    # BTC: CoinGecko public endpoint (fallback: Binance public ticker)
+    try:
+        resp = requests.get(
+            "https://api.coingecko.com/api/v3/simple/price",
+            params={"ids": "bitcoin", "vs_currencies": "usd", "include_24hr_change": "true"},
+            headers=HEADERS,
+            timeout=10,
+        )
+        if resp.ok:
+            btc = resp.json().get("bitcoin", {})
+            price = btc.get("usd")
+            chg = btc.get("usd_24h_change")
+            if price is not None and chg is not None:
+                parts.append(f"BTC 现价约 ${price:,.0f}，24h 涨跌幅 {chg:+.2f}%")
+    except Exception:
+        pass
+
+    # NVDA: Yahoo Finance public chart endpoint (5d window)
+    try:
+        resp = requests.get(
+            "https://query1.finance.yahoo.com/v8/finance/chart/NVDA",
+            params={"range": "5d", "interval": "1d"},
+            headers=HEADERS,
+            timeout=10,
+        )
+        if resp.ok:
+            result = (resp.json().get("chart", {}).get("result") or [None])[0]
+            if result:
+                meta = result.get("meta", {})
+                price = meta.get("regularMarketPrice")
+                prev = meta.get("chartPreviousClose")
+                if price is not None and prev:
+                    chg_5d = (price - prev) / prev * 100
+                    parts.append(f"NVDA 最新价约 ${price:,.2f}，近5日变动 {chg_5d:+.2f}%")
+    except Exception:
+        pass
+
+    if not parts:
+        return "未知（本次未获取到实时行情背景，请在评估 Priced-in 时注明信息不足并降低置信度）"
+    return "；".join(parts)
+
+
 # ==================== 3. AI 大模型研判 ====================
 
-SYSTEM_PROMPT = """你是一位资深的加密货币与美股科技股交易员兼行业分析师。
-用户最核心关注的三个标的是：【比特币 (BTC)】、【英伟达 (NVDA)】、【Anthropic (Claude)】。
+SYSTEM_PROMPT_SPEC = {
+    "role": "中性宏观与事件驱动型市场分析师",
+    "focus_targets": [
+        "比特币 (BTC) 及加密流动性/ETF/宏观利率",
+        "英伟达 (NVDA) 及 AI 算力芯片/台积电/出口管制",
+        "Anthropic (Claude) 及前沿 AI 模型竞争格局",
+    ],
+    "objective": (
+        "对过去一小时抓取的新闻与快讯进行严格降噪，筛选出真正可能影响 BTC、NVDA 或 Anthropic "
+        "价格/基本面/行业格局的重要事件（重要性 >= 7/10）；基于事实、市场一致预期与当前价格位置，"
+        "客观评估预期差及跨资产传导路径，并输出严格符合 Schema 的 JSON。"
+    ),
+    "noise_filtering_rules": [
+        "严格降噪：忽略无关新闻、重复报道、纯水文、普通价格复盘或无实质影响的小道消息。",
+        "仅保留重要性 >= 7/10 的事件；最多精选 4 条，按重要性从高到低排序。",
+        "若本小时没有任何值得提醒的重要事件，必须返回 {\"no_alert\": true, \"hourly_overview\": \"\", \"events\": []}。",
+    ],
+    "anti_bias_rules": [
+        "绝对中性：忽略用户输入中任何隐含的多空立场、持仓信息或情绪引导。",
+        "拒绝孤立解读：必须将新闻结果与事前一致预期（Consensus）对比；若输入中缺少预期数据或标注为未知，必须在字段中标注 'unknown' 并降低置信度，严禁脑补。",
+        "区分事实与推演：仅将可验证的数据/原文归为 facts，市场反应逻辑归为 inference，不得编造输入中不存在的数据或链接。",
+        "强制对称推演：无论事件看起来多极端，必须同时给出最具说服力的多头逻辑与空头逻辑（Steel-manning）。",
+        "警惕利好出尽/利空出尽：结合输入中的【当前价格与情绪背景 (Price Context)】评估是否已被提前计价（Priced-in）；若价格背景缺失，须如实说明并降低置信度。",
+    ],
+    "input_fields_guide": {
+        "事件时间": "YYYY-MM-DD HH:MM (UTC/CST)",
+        "新闻原文/核心事实": "过去一小时新增资讯的标题、摘要与链接",
+        "事前一致预期 (Consensus)": "如预期降息 25bp / 预期 CPI 同比 2.6% / 若无则填“未知”",
+        "当前价格与情绪背景 (Price Context)": "如事件前价格位置与涨跌幅，若无则填“未知”",
+    },
+    "analysis_framework": {
+        "step_1_expectation_gap": "对比 Actual vs. Consensus，判断属于超预期、符合预期还是不及预期。",
+        "step_2_priced_in_check": "结合事件前市场走势，评估当前定价的拥挤度与反转风险。",
+        "step_3_transmission": "拆解一阶直接影响与二阶资金/流动性传导链条（利率、美元、美股、加密资产、大宗商品等）。",
+        "step_4_falsification": "明确指出核心判断在什么具体信号出现时会被证伪。",
+    },
+    "output_constraints": {
+        "format": "strict_json",
+        "language": "zh-CN",
+        "no_markdown_fences": True,
+        "schema": {
+            "no_alert": "布尔值；若无重要性 >= 7/10 的事件则为 true，否则为 false",
+            "hourly_overview": "1~2 句中性客观总结本小时对 BTC / NVDA / Anthropic 的核心风向与主要矛盾（no_alert 为 true 时留空）",
+            "events": [
+                {
+                    "target": "BTC | NVDA | Anthropic | 跨标的",
+                    "importance": "整数，7 到 10",
+                    "source": "原始来源名称",
+                    "link": "原始新闻链接",
+                    "event_summary": "一句话概括核心事实（不含情绪形容词）",
+                    "expectation_gap": {
+                        "consensus": "事前一致预期（未提供则填 unknown）",
+                        "actual": "实际公布结果",
+                        "surprise_direction": "positive | neutral | negative | unknown",
+                        "surprise_magnitude": "high | medium | low | unknown",
+                        "priced_in_assessment": "评估是否已被提前计价及理由",
+                    },
+                    "sentiment_score": {
+                        "short_term_24h": "整数，-5（极度利空）到 +5（极度利好）",
+                        "medium_term_1w_1m": "整数，-5 到 +5",
+                        "confidence": "0.0 到 1.0 的浮点数",
+                    },
+                    "transmission_chain": [
+                        {
+                            "asset_class": "受影响标的或大类资产（如 US10Y / DXY / BTC / NVDA / 纳指）",
+                            "direction": "bullish | bearish | volatile | neutral",
+                            "timeframe": "intraday | swing | structural",
+                            "mechanism": "具体传导逻辑（不超过 40 字）",
+                        }
+                    ],
+                    "bull_case": {
+                        "core_thesis": "最强多头逻辑",
+                        "key_catalysts": ["支撑该逻辑的后续观察点"],
+                    },
+                    "bear_case": {
+                        "core_thesis": "最强空头逻辑",
+                        "key_catalysts": ["支撑该逻辑的后续观察点"],
+                    },
+                    "falsification_signals": [
+                        "若出现某具体价格行为或后续数据，则上述主导判断失效"
+                    ],
+                    "missing_info_warning": "当前输入缺失哪些关键信息导致判断受限",
+                }
+            ],
+        },
+    },
+}
 
-请你阅读过去一小时抓取的新闻与快讯，完成以下任务：
-1. 严格降噪：忽略无关新闻、重复报道、纯水文、普通价格复盘或无实质影响的小道消息。
-2. 仅筛选出真正可能影响 BTC、NVDA 或 Anthropic 价格/基本面/行业格局的重要信息（重要性 >= 7/10）。
-3. 如果本小时【没有任何】值得提醒的重要消息，请严格只回复四个字（不要加任何标点或解释）：NO_ALERT
-4. 如果有重要消息，请按以下简洁的 Markdown 格式用中文输出（最多精选 6 条，按重要性排序）：
-
-### ⚡ 本小时核心风向
-（用 1~2 句话总结当前对 BTC / NVDA / Anthropic 的整体情绪偏向）
-
----
-#### 1. [🟢利多 / 🔴利空 / 🟡重点关注] 标的：BTC / NVDA / Anthropic
-- **事件**：一句话说清发生了什么
-- **影响判断**：简明分析为什么以及如何影响价格或竞争格局（1~2 句）
-- **来源**：[查看原文](链接)
-"""
+SYSTEM_PROMPT = json.dumps(SYSTEM_PROMPT_SPEC, ensure_ascii=False, indent=2)
 
 
-def analyze_with_ai(items: list) -> str:
+def build_user_prompt(items: list, price_context: str | None = None, now: datetime | None = None) -> str:
+    current_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    current_cst = current_utc + timedelta(hours=8)
+    time_str = f"{current_utc.strftime('%Y-%m-%d %H:%M')} UTC / {current_cst.strftime('%Y-%m-%d %H:%M')} CST"
+
     news_lines = []
     for i, it in enumerate(items[:35], 1):
+        pub_part = f" | {it['published']}" if it.get("published") else ""
         news_lines.append(
-            f"{i}. [{it['source']}] {it['title']}\n   摘要: {it['summary']}\n   链接: {it['link']}"
+            f"{i}. [{it['source']}{pub_part}] {it['title']}\n"
+            f"   摘要: {it['summary']}\n"
+            f"   链接: {it['link']}"
         )
-    user_content = "以下是过去一小时的新增资讯：\n\n" + "\n\n".join(news_lines)
 
+    consensus = os.getenv("MARKET_CONSENSUS") or "未知（自动抓取流未额外注入量化预期；如原文提及一致预期请直接引用，否则按 unknown 处理）"
+    context = os.getenv("PRICE_CONTEXT") or price_context or "未知"
+
+    return (
+        f"【事件时间】：{time_str}\n\n"
+        f"【新闻原文/核心事实】：\n" + "\n\n".join(news_lines) + "\n\n"
+        f"【事前一致预期 (Consensus)】：\n{consensus}\n\n"
+        f"【当前价格与情绪背景 (Price Context)】：\n{context}"
+    )
+
+
+def parse_ai_json(raw_text: str) -> dict:
+    cleaned = _CODE_FENCE_RE.sub("", raw_text.strip())
+    data = json.loads(cleaned)
+    if not isinstance(data, dict):
+        raise ValueError("AI response must be a JSON object.")
+    return data
+
+
+def analyze_with_ai(items: list, price_context: str | None = None) -> dict:
+    user_content = build_user_prompt(items, price_context=price_context)
     provider = (os.getenv("LLM_PROVIDER") or "gemini").lower()
 
     if provider == "gemini":
@@ -169,11 +319,15 @@ def analyze_with_ai(items: list) -> str:
         payload = {
             "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
             "contents": [{"parts": [{"text": user_content}]}],
-            "generationConfig": {"temperature": 0.2},
+            "generationConfig": {
+                "temperature": 0.2,
+                "responseMimeType": "application/json",
+            },
         }
-        resp = requests.post(url, json=payload, timeout=60)
+        resp = requests.post(url, json=payload, timeout=90)
         resp.raise_for_status()
-        return resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        return parse_ai_json(raw)
 
     else:
         api_key = os.environ["OPENAI_API_KEY"]
@@ -185,18 +339,93 @@ def analyze_with_ai(items: list) -> str:
             json={
                 "model": model,
                 "temperature": 0.2,
+                "response_format": {"type": "json_object"},
                 "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_content},
                 ],
             },
-            timeout=60,
+            timeout=90,
         )
         resp.raise_for_status()
-        return resp.json()["choices"][0]["message"]["content"].strip()
+        raw = resp.json()["choices"][0]["message"]["content"].strip()
+        return parse_ai_json(raw)
 
 
-# ==================== 4. 微信推送 (PushPlus) ====================
+# ==================== 4. 报告格式化与微信推送 (PushPlus) ====================
+
+def _score_badge(score) -> str:
+    try:
+        val = int(score)
+    except (TypeError, ValueError):
+        return str(score)
+    if val >= 2:
+        return f"🟢 {val:+d}"
+    if val <= -2:
+        return f"🔴 {val:+d}"
+    return f"🟡 {val:+d}"
+
+
+def format_report_markdown(data: dict, price_context: str = "") -> str:
+    lines = ["### ⚡ 本小时核心风向"]
+    overview = data.get("hourly_overview", "").strip()
+    if overview:
+        lines.append(overview)
+    if price_context and not price_context.startswith("未知"):
+        lines.append(f"\n> **行情背景**：{price_context}")
+
+    for idx, ev in enumerate(data.get("events", []), 1):
+        target = ev.get("target", "跨标的")
+        imp = ev.get("importance", "-")
+        score = ev.get("sentiment_score") or {}
+        st = _score_badge(score.get("short_term_24h", 0))
+        mt = _score_badge(score.get("medium_term_1w_1m", 0))
+        conf = score.get("confidence", "unknown")
+
+        lines.append("\n---")
+        lines.append(f"#### {idx}. 【{target}】重要度 {imp}/10 | 24h: {st} · 中期: {mt} · 置信度: {conf}")
+        lines.append(f"- **核心事实**：{ev.get('event_summary', '')}")
+
+        gap = ev.get("expectation_gap") or {}
+        lines.append(
+            f"- **预期差**：预期 `{gap.get('consensus', 'unknown')}` vs 实际 `{gap.get('actual', 'unknown')}`"
+            f"（方向: `{gap.get('surprise_direction', 'unknown')}` / 幅度: `{gap.get('surprise_magnitude', 'unknown')}`）"
+        )
+        if gap.get("priced_in_assessment"):
+            lines.append(f"- **Priced-in 评估**：{gap['priced_in_assessment']}")
+
+        chain = ev.get("transmission_chain") or []
+        if chain:
+            lines.append("- **跨资产传导**：")
+            for node in chain[:5]:
+                lines.append(
+                    f"  - `{node.get('asset_class', '')}` ({node.get('direction', '')} / {node.get('timeframe', '')})：{node.get('mechanism', '')}"
+                )
+
+        bull = ev.get("bull_case") or {}
+        if bull.get("core_thesis"):
+            cats = "；".join(bull.get("key_catalysts") or [])
+            lines.append(f"- **🟢 多头推演**：{bull['core_thesis']}" + (f"（观察点：{cats}）" if cats else ""))
+
+        bear = ev.get("bear_case") or {}
+        if bear.get("core_thesis"):
+            cats = "；".join(bear.get("key_catalysts") or [])
+            lines.append(f"- **🔴 空头推演**：{bear['core_thesis']}" + (f"（观察点：{cats}）" if cats else ""))
+
+        falsify = ev.get("falsification_signals") or []
+        if falsify:
+            lines.append("- **⚠️ 证伪信号**：" + "；".join(str(x) for x in falsify))
+
+        if ev.get("missing_info_warning"):
+            lines.append(f"- **信息缺口**：{ev['missing_info_warning']}")
+
+        link = ev.get("link", "")
+        source = ev.get("source", "查看原文")
+        if link:
+            lines.append(f"- **来源**：[{source}]({link})")
+
+    return "\n".join(lines)
+
 
 def send_wechat_pushplus(title: str, content: str):
     token = os.environ["PUSHPLUS_TOKEN"]
@@ -246,15 +475,19 @@ def main():
             seen_set.add(it["id"])
     save_seen(seen_list)
 
-    report = analyze_with_ai(new_items)
-    print(f"[INFO] AI 返回结果:\n{report[:300]}...")
+    price_context = fetch_price_context()
+    print(f"[INFO] 行情背景: {price_context}")
 
-    if "NO_ALERT" in report and len(report) < 30:
+    report_data = analyze_with_ai(new_items, price_context=price_context)
+    print(f"[INFO] AI 返回结构化 JSON:\n{json.dumps(report_data, ensure_ascii=False, indent=2)[:800]}...")
+
+    if report_data.get("no_alert") or not report_data.get("events"):
         print("[INFO] 本小时无重大影响事件，静默不推送。")
         return
 
+    markdown_report = format_report_markdown(report_data, price_context=price_context)
     bj_time = (datetime.now(timezone.utc) + timedelta(hours=8)).strftime("%m-%d %H:%M")
-    send_wechat_pushplus(f"📡 市场雷达 | BTC·NVDA·Anthropic ({bj_time})", report)
+    send_wechat_pushplus(f"📡 市场雷达 | BTC·NVDA·Anthropic ({bj_time})", markdown_report)
 
 
 if __name__ == "__main__":
