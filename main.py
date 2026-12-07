@@ -4,6 +4,7 @@ import json
 import os
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -50,11 +51,24 @@ SEEN_FILE = Path("seen.json")
 MAX_SEEN = 500
 MAX_AI_ITEMS = 35
 LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS") or "4")
+MAX_ARTICLE_AGE_HOURS = max(LOOKBACK_HOURS, int(os.getenv("MAX_ARTICLE_AGE_HOURS") or "12"))
 EVENT_MEMORY_HOURS = int(os.getenv("EVENT_MEMORY_HOURS") or "12")
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MarketRadarBot/1.0)"}
+BROWSER_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 BEIJING_TZ = timezone(timedelta(hours=8))
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 _NON_WORD_RE = re.compile(r"[^\w\u4e00-\u9fff]+")
+_DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_URL_YMD_RE = re.compile(r"(?<!\d)(20\d{2})[/-](0[1-9]|1[0-2])[/-](0[1-9]|[12]\d|3[01])(?!\d)")
+_URL_YM_RE = re.compile(r"/(20\d{2})/(0[1-9]|1[0-2])/")
+_TZ_SPACE_RE = re.compile(r"\s+([+-]\d{2}:?\d{2})$")
 
 
 # ==================== 2. 去重、事件记忆与抓取逻辑 ====================
@@ -106,7 +120,7 @@ def is_relevant(text: str) -> bool:
 
 
 def _parse_datetime(raw_str: str = "", parsed_struct=None) -> tuple[datetime | None, str]:
-    """Parse RSS/Atom/ISO timestamp into (utc_datetime, Beijing time string)."""
+    """Parse RSS/Atom/ISO/HTML timestamp into (utc_datetime, Beijing time string)."""
     dt = None
     if parsed_struct:
         try:
@@ -116,13 +130,21 @@ def _parse_datetime(raw_str: str = "", parsed_struct=None) -> tuple[datetime | N
 
     if dt is None and raw_str:
         s = raw_str.strip()
+        s_iso = _TZ_SPACE_RE.sub(r"\1", s)
+        if s_iso.endswith(("Z", "z")):
+            s_iso = s_iso[:-1] + "+00:00"
         try:
-            dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(s_iso)
         except Exception:
             try:
                 dt = parsedate_to_datetime(s)
             except Exception:
-                dt = None
+                for fmt in ("%B %d, %Y", "%b %d, %Y", "%Y/%m/%d", "%Y/%m/%d %H:%M:%S"):
+                    try:
+                        dt = datetime.strptime(s, fmt)
+                        break
+                    except Exception:
+                        continue
 
     if dt is None:
         return None, ""
@@ -137,6 +159,237 @@ def _to_beijing_time(raw_str: str = "", parsed_struct=None) -> str:
     """Convert RSS/Atom/ISO timestamp into Beijing time (YYYY-MM-DD HH:MM 北京时间)."""
     _, bj_str = _parse_datetime(raw_str, parsed_struct)
     return bj_str
+
+
+def resolve_google_news_url(url: str) -> str:
+    """Decode a Google News RSS redirect URL into the underlying publisher article URL."""
+    if not url or "news.google.com/" not in url or "/articles/" not in url:
+        return url
+    try:
+        art_id = url.split("/articles/", 1)[1].split("?", 1)[0].strip("/")
+        if not art_id:
+            return url
+        resp = requests.get(
+            f"https://news.google.com/articles/{art_id}",
+            headers=BROWSER_HEADERS,
+            timeout=8,
+        )
+        if not resp.ok:
+            return url
+        sg = re.search(r'data-n-a-sg="([^"]+)"', resp.text)
+        ts = re.search(r'data-n-a-ts="([^"]+)"', resp.text)
+        if not (sg and ts):
+            return url
+        payload = [
+            "garturlreq",
+            [
+                ["X", "X", ["X", "X"], None, None, 1, 1, "US:en", None, 1, None, None, None, None, None, 0, 1],
+                "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0,
+            ],
+            art_id,
+            int(ts.group(1)),
+            sg.group(1),
+        ]
+        batch_resp = requests.post(
+            "https://news.google.com/_/DotsSplashUi/data/batchexecute",
+            data={"f.req": json.dumps([[["Fbv4je", json.dumps(payload)]]])},
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                "User-Agent": BROWSER_HEADERS["User-Agent"],
+            },
+            timeout=8,
+        )
+        if not batch_resp.ok:
+            return url
+        for line in batch_resp.text.splitlines():
+            if "garturlres" in line:
+                outer = json.loads(line)
+                inner = json.loads(outer[0][2])
+                if isinstance(inner, list) and len(inner) > 1 and isinstance(inner[1], str) and inner[1].startswith("http"):
+                    return inner[1]
+    except Exception:
+        pass
+    return url
+
+
+def _extract_date_from_url(url: str) -> datetime | None:
+    """Extract an explicit calendar date (YYYY/MM/DD or YYYY/MM) from an article URL path."""
+    m = _URL_YMD_RE.search(url)
+    if m:
+        try:
+            return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    m_ym = _URL_YM_RE.search(url)
+    if m_ym:
+        try:
+            year, month = int(m_ym.group(1)), int(m_ym.group(2))
+            last_day = calendar.monthrange(year, month)[1]
+            return datetime(year, month, last_day, tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return None
+
+
+def _is_date_only_string(raw: str) -> bool:
+    s = raw.strip()
+    if _DATE_ONLY_RE.match(s):
+        return True
+    return not re.search(r"\d{1,2}:\d{2}", s)
+
+
+def _extract_published_datetime_from_html(html: str) -> tuple[datetime | None, bool]:
+    """Extract the original publication datetime (never modified time) from article HTML."""
+    meta_names = (
+        r"article:published_time|og:article:published_time|pubdate|publishdate|"
+        r"publish-date|DC\.date\.issued|sailthru\.date|parsely-pub-date|"
+        r"cXenseParse:recs:publishtime|date"
+    )
+    meta_patterns = (
+        rf'<meta[^>]+(?:property|name)=["\'](?:{meta_names})["\'][^>]+content=["\']([^"\']+)["\']',
+        rf'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:{meta_names})["\']',
+    )
+    for pat in meta_patterns:
+        for m in re.finditer(pat, html, re.IGNORECASE):
+            raw = m.group(1).strip()
+            dt_utc, _ = _parse_datetime(raw)
+            if dt_utc is not None:
+                return dt_utc, _is_date_only_string(raw)
+
+    article_types = {"NewsArticle", "Article", "ReportageNewsArticle", "BlogPosting", "LiveBlogPosting"}
+    webpage_candidate = None
+    for m in re.finditer(
+        r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
+        html,
+        re.IGNORECASE | re.DOTALL,
+    ):
+        try:
+            obj = json.loads(m.group(1).strip())
+        except Exception:
+            continue
+        stack = [obj]
+        while stack:
+            cur = stack.pop()
+            if isinstance(cur, list):
+                stack.extend(cur)
+            elif isinstance(cur, dict):
+                t = cur.get("@type", "")
+                types = set(t) if isinstance(t, list) else {t}
+                raw_pub = cur.get("datePublished")
+                if raw_pub and isinstance(raw_pub, str):
+                    dt_utc, _ = _parse_datetime(raw_pub)
+                    if dt_utc is not None:
+                        if types & article_types:
+                            return dt_utc, _is_date_only_string(raw_pub)
+                        if "WebPage" in types and webpage_candidate is None:
+                            webpage_candidate = (dt_utc, _is_date_only_string(raw_pub))
+                if "@graph" in cur:
+                    stack.append(cur["@graph"])
+
+    if webpage_candidate is not None:
+        return webpage_candidate
+
+    m_re = re.search(r'"datePublished"\s*:\s*"([^"]+)"', html)
+    if m_re:
+        raw = m_re.group(1).strip()
+        dt_utc, _ = _parse_datetime(raw)
+        if dt_utc is not None:
+            return dt_utc, _is_date_only_string(raw)
+
+    return None, False
+
+
+def _fetch_article_head_html(url: str, max_bytes: int = 262144) -> str:
+    """Best-effort fetch of the first max_bytes of an HTML article page."""
+    try:
+        with requests.get(url, headers=BROWSER_HEADERS, timeout=8, stream=True, allow_redirects=True) as resp:
+            if not resp.ok:
+                return ""
+            ctype = (resp.headers.get("Content-Type") or "").lower()
+            if ctype and "html" not in ctype and "xml" not in ctype:
+                return ""
+            chunks = []
+            total = 0
+            for chunk in resp.iter_content(chunk_size=16384):
+                if not chunk:
+                    continue
+                chunks.append(chunk)
+                total += len(chunk)
+                if total >= max_bytes:
+                    break
+            return b"".join(chunks).decode("utf-8", errors="ignore")
+    except Exception:
+        return ""
+
+
+def _is_stale_article(orig_dt: datetime, is_date_only: bool, now_utc: datetime) -> bool:
+    if is_date_only:
+        return orig_dt.date() < (now_utc - timedelta(days=1)).date()
+    return orig_dt < (now_utc - timedelta(hours=MAX_ARTICLE_AGE_HOURS))
+
+
+def _verify_single_item(item: dict, now_utc: datetime) -> tuple[dict | None, str | None]:
+    """Resolve Google News links and verify the article's true original publish date."""
+    source = item.get("source") or ""
+    if source.startswith(("TG/@", "X/@")):
+        return item, None
+
+    link = item.get("link") or ""
+    if not link:
+        return item, None
+
+    real_url = resolve_google_news_url(link)
+    updated = dict(item)
+    if real_url and real_url != link:
+        updated["link"] = real_url
+
+    url_dt = _extract_date_from_url(real_url)
+    if url_dt is not None and _is_stale_article(url_dt, True, now_utc):
+        return None, f"URL日期 {url_dt.strftime('%Y-%m-%d')}"
+
+    html = _fetch_article_head_html(real_url)
+    if html:
+        orig_dt, is_date_only = _extract_published_datetime_from_html(html)
+        if orig_dt is not None:
+            if _is_stale_article(orig_dt, is_date_only, now_utc):
+                fmt = "%Y-%m-%d" if is_date_only else "%Y-%m-%d %H:%M UTC"
+                return None, f"原文发布于 {orig_dt.strftime(fmt)}"
+            if not is_date_only:
+                rss_ts = float(updated.get("published_ts", 0) or 0)
+                if rss_ts == 0 or orig_dt.timestamp() < rss_ts:
+                    updated["published_ts"] = orig_dt.timestamp()
+                    updated["published"] = orig_dt.astimezone(BEIJING_TZ).strftime("%Y-%m-%d %H:%M (北京时间)")
+
+    return updated, None
+
+
+def verify_items_freshness(items: list, now_utc: datetime) -> tuple[list, list]:
+    """Verify real article publish dates in parallel; returns (fresh_items, stale_ids)."""
+    if not items:
+        return [], []
+
+    fresh_items = []
+    stale_ids = []
+    seen_links = set()
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(lambda it: (it, _verify_single_item(it, now_utc)), items))
+
+    for orig_item, (verified_item, reason) in results:
+        if verified_item is None:
+            stale_ids.append(orig_item["id"])
+            print(f"[INFO] 过滤陈旧新闻 ({reason}): {orig_item.get('title', '')[:90]}")
+            continue
+        link = verified_item.get("link") or ""
+        if link and link in seen_links:
+            stale_ids.append(orig_item["id"])
+            continue
+        if link:
+            seen_links.add(link)
+        fresh_items.append(verified_item)
+
+    fresh_items.sort(key=lambda x: float(x.get("published_ts", 0) or 0), reverse=True)
+    return fresh_items, stale_ids
 
 
 def select_balanced_items(items: list, limit: int = MAX_AI_ITEMS) -> list:
@@ -518,6 +771,7 @@ SYSTEM_PROMPT_SPEC = {
     ),
     "noise_filtering_rules": [
         "严格降噪：忽略无关新闻、重复报道、纯水文、普通价格复盘或无实质影响的小道消息。",
+        "严禁旧闻新发：若新闻内容明显属于数天、数周或数月前的历史旧闻（例如媒体重新索引/修改旧稿导致抓取时间显示为今天，但事件本身并非今日新进展），必须直接忽略。",
         "事件级去重：若某新闻与【近12小时已推送事件】属于同一事件且无实质性新进展（如新数据、官方回应、局势反转），必须忽略，避免连续几小时重复推送同一事件。",
         "仅保留重要性 >= 7/10 的事件；最多精选 4 条，按重要性从高到低排序。",
         "若本小时没有任何值得提醒的重要事件，必须返回 {\"no_alert\": true, \"hourly_overview\": \"\", \"events\": []}。",
@@ -929,11 +1183,17 @@ def main():
             )
 
     selected_items = select_balanced_items(new_items, limit=MAX_AI_ITEMS)
+    selected_items, stale_ids = verify_items_freshness(selected_items, now_utc)
     print(
         f"[INFO] 过去 {LOOKBACK_HOURS}h 内抓到 {len(new_items)} 条新增资讯，"
-        f"均衡去重后送入 AI {len(selected_items)} 条（近 {EVENT_MEMORY_HOURS}h 已推事件记忆 {len(recent_alerts)} 条）"
+        f"过滤陈旧/重复链接 {len(stale_ids)} 条，均衡去重后送入 AI {len(selected_items)} 条"
+        f"（近 {EVENT_MEMORY_HOURS}h 已推事件记忆 {len(recent_alerts)} 条）"
     )
     if not selected_items:
+        for sid in stale_ids:
+            if sid not in seen_set:
+                seen_list.append(sid)
+                seen_set.add(sid)
         save_state(seen_list, recent_alerts)
         return
 
@@ -970,7 +1230,11 @@ def main():
                     "summary": summary[:160],
                 })
 
-    # 仅将实际送入 AI 研判的条目标记为已读，并在推送完成后再落盘，防止漏报或中途报错丢失
+    # 仅将实际送入 AI 研判的条目及已识别的陈旧条目标记为已读，并在推送完成后再落盘，防止漏报或中途报错丢失
+    for sid in stale_ids:
+        if sid not in seen_set:
+            seen_list.append(sid)
+            seen_set.add(sid)
     for it in selected_items:
         if it["id"] not in seen_set:
             seen_list.append(it["id"])
