@@ -556,7 +556,37 @@
     "0a5237fdf55a",
     "edf333027d8a",
     "f373cb845699",
-    "758adf1a654b"
+    "758adf1a654b",
+    "c98ee23a42af",
+    "f6c70ce485a9",
+    "d0c02802ddaa",
+    "c31e8f9d5d65",
+    "2559f9f1c296",
+    "9f000089ee88",
+    "3d88a131d2c9",
+    "98a3a2ee880f",
+    "ee6f93c619f8",
+    "644303ec2957",
+    "e6f415b658ec",
+    "751c9f2fa602",
+    "a59a161c4248",
+    "b4fe15e2e543",
+    "606f4aea2775",
+    "e8759b7959db",
+    "2ffba17e0056",
+    "dfa5cd0dad99",
+    "4c4c1f38662a",
+    "49997fb22267",
+    "7074af30b885",
+    "0a8b66d2444d",
+    "6e01de4b382a",
+    "7d63c2f796b2",
+    "02a3c510cb54",
+    "4f8ddb280357",
+    "7b6ec416a3e9",
+    "039c3ab51864",
+    "fed903d419e6",
+    "f52634d0049e"
   ],
   "recent_alerts": [
     {
@@ -722,6 +752,20 @@
       "target": "BTC",
       "title": "Abu Dhabi Regulator Reviews Binance’s Governance and Wallet Controls After $6.3B Theft Reuters reported that Abu Dhabi's Financial Services",
       "summary": "阿布扎比金融监管局审查币安治理与钱包控制，因先前6.3B美元盗窃。"
+    },
+    {
+      "time": "2026-12-08 01:01 (北京时间)",
+      "ts": 1796662917.910757,
+      "target": "BTC",
+      "title": "NYSE parent ICE to allow USDC as collateral for crypto futures",
+      "summary": "NYSE母公司ICE规则变更允许USDC作为加密期货抵押品，12月21日生效，支持近实时保证金追加。"
+    },
+    {
+      "time": "2026-12-08 01:01 (北京时间)",
+      "ts": 1796662917.910757,
+      "target": "NVDA",
+      "title": "Inside Nvidia's \"secret agreement\" with Beijing, hidden from the U.S. until last week",
+      "summary": "CBS News报道英伟达与北京之间存在未向美国披露的秘密协议，直至上周才曝光。"
     }
   ]
 }
