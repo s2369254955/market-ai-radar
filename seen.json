@@ -625,7 +625,33 @@
     "6ef75d61b69d",
     "27844ee5eb6a",
     "1e57d8c1e882",
-    "d39414497a14"
+    "d39414497a14",
+    "65c278c671f9",
+    "d82fa031b4ff",
+    "02af08b032d5",
+    "33c20e82ba13",
+    "9ccdadcad015",
+    "3da503c190a3",
+    "6cb51a940c6c",
+    "89de02fe82b2",
+    "282fa76f41ed",
+    "34b14d7589fa",
+    "eb486218b171",
+    "428a3354793a",
+    "06bdb5bf4ad7",
+    "0c79a0dc2a3d",
+    "74bb2c5402f4",
+    "dd826f195be8",
+    "f46e75b1b428",
+    "599a20e9a07a",
+    "dbd79698781e",
+    "ae4d5114a129",
+    "cab18a4cdf32",
+    "e25f6c4d5e6c",
+    "ab3ca7c4453e",
+    "c561e26954b4",
+    "2c818ad98f00",
+    "67ffa43b576f"
   ],
   "recent_alerts": [
     {
@@ -805,6 +831,13 @@
       "target": "NVDA",
       "title": "Inside Nvidia's \"secret agreement\" with Beijing, hidden from the U.S. until last week",
       "summary": "CBS News报道英伟达与北京之间存在未向美国披露的秘密协议，直至上周才曝光。"
+    },
+    {
+      "time": "2026-12-08 03:01 (北京时间)",
+      "ts": 1796670118.5267,
+      "target": "BTC",
+      "title": "BTC news: Quantum-safe bitcoin payments now cost about $1, down from as much as $200",
+      "summary": "量子安全比特币支付成本从最高约200美元降至约1美元，大幅降低量子安全交易门槛。"
     }
   ]
 }
