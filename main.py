@@ -48,11 +48,12 @@ KEYWORDS = [
 ]
 
 SEEN_FILE = Path("seen.json")
-MAX_SEEN = 500
+MAX_SEEN = 1000
 MAX_AI_ITEMS = 35
+MAX_RECENT_ALERTS = 60
 LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS") or "4")
 MAX_ARTICLE_AGE_HOURS = max(LOOKBACK_HOURS, int(os.getenv("MAX_ARTICLE_AGE_HOURS") or "12"))
-EVENT_MEMORY_HOURS = int(os.getenv("EVENT_MEMORY_HOURS") or "12")
+EVENT_MEMORY_HOURS = int(os.getenv("EVENT_MEMORY_HOURS") or "24")
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; MarketRadarBot/1.0)"}
 BROWSER_HEADERS = {
     "User-Agent": (
@@ -69,6 +70,18 @@ _DATE_ONLY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _URL_YMD_RE = re.compile(r"(?<!\d)(20\d{2})[/-](0[1-9]|1[0-2])[/-](0[1-9]|[12]\d|3[01])(?!\d)")
 _URL_YM_RE = re.compile(r"/(20\d{2})/(0[1-9]|1[0-2])/")
 _TZ_SPACE_RE = re.compile(r"\s+([+-]\d{2}:?\d{2})$")
+_X_STATUS_RE = re.compile(r"https?://(?:x|twitter)\.com/([^/]+)/status/(\d+)", re.IGNORECASE)
+_PUBLISHER_SUFFIX_RE = re.compile(r"\s+(?:[-|–—])\s+[^-|–—]{1,65}$")
+_EN_WORD_RE = re.compile(r"[a-z0-9]{3,}")
+_ZH_RUN_RE = re.compile(r"[\u4e00-\u9fff]{2,}")
+_STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "has", "have",
+    "had", "will", "would", "could", "should", "into", "over", "after", "before", "about",
+    "amid", "under", "between", "through", "during", "while", "where", "when", "what", "which",
+    "their", "there", "these", "those", "says", "said", "report", "reports", "reportedly",
+    "news", "update", "today", "just", "now", "more", "most", "new", "its", "not", "but", "out",
+    "all", "can", "may", "how", "why", "who", "you", "your", "our", "his", "her", "they", "them",
+}
 
 
 # ==================== 2. 去重、事件记忆与抓取逻辑 ====================
@@ -94,7 +107,7 @@ def load_state(now: datetime | None = None) -> tuple[list, list]:
             a for a in alerts
             if isinstance(a, dict) and float(a.get("ts", 0) or 0) >= cutoff_ts
         ]
-        return seen_ids, fresh_alerts[-40:]
+        return seen_ids, fresh_alerts[-MAX_RECENT_ALERTS:]
 
     return [], []
 
@@ -102,7 +115,7 @@ def load_state(now: datetime | None = None) -> tuple[list, list]:
 def save_state(seen_list: list, recent_alerts: list):
     payload = {
         "seen_ids": seen_list[-MAX_SEEN:],
-        "recent_alerts": recent_alerts[-40:],
+        "recent_alerts": recent_alerts[-MAX_RECENT_ALERTS:],
     }
     SEEN_FILE.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2),
@@ -117,6 +130,31 @@ def make_id(text: str) -> str:
 def is_relevant(text: str) -> bool:
     lower = text.lower()
     return any(k in lower for k in KEYWORDS)
+
+
+def _clean_title(title: str) -> str:
+    """Strip trailing ' - Publisher' suffix commonly added by Google News RSS."""
+    return _PUBLISHER_SUFFIX_RE.sub("", (title or "").strip()).strip()
+
+
+def _title_tokens(text: str) -> set[str]:
+    """Extract meaningful content tokens (English words + Chinese bigrams) for fuzzy dedup."""
+    cleaned = _clean_title(text).lower()
+    tokens = {w for w in _EN_WORD_RE.findall(cleaned) if w not in _STOPWORDS}
+    for run in _ZH_RUN_RE.findall(cleaned):
+        for i in range(len(run) - 1):
+            tokens.add(run[i : i + 2])
+    return tokens
+
+
+def _is_similar_headline(tokens_a: set[str], tokens_b: set[str]) -> bool:
+    """Return True if two headlines share enough meaningful tokens to be the same story."""
+    if len(tokens_a) < 3 or len(tokens_b) < 3:
+        return False
+    shared = len(tokens_a & tokens_b)
+    if shared < 3:
+        return False
+    return (shared / min(len(tokens_a), len(tokens_b))) >= 0.55
 
 
 def _parse_datetime(raw_str: str = "", parsed_struct=None) -> tuple[datetime | None, str]:
@@ -343,6 +381,24 @@ def _verify_single_item(item: dict, now_utc: datetime) -> tuple[dict | None, str
     if real_url and real_url != link:
         updated["link"] = real_url
 
+    # X / Twitter status link: canonicalize, label X/@handle, and verify via Snowflake ID timestamp
+    m_x = _X_STATUS_RE.search(real_url)
+    if m_x:
+        handle, status_id = m_x.group(1), m_x.group(2)
+        updated["link"] = f"https://x.com/{handle}/status/{status_id}"
+        updated["source"] = f"X/@{handle}"
+        updated["title"] = _clean_title(updated.get("title", ""))
+        try:
+            ts_ms = (int(status_id) >> 22) + 1288834974657
+            tweet_dt = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc)
+            if _is_stale_article(tweet_dt, False, now_utc):
+                return None, f"推文发布于 {tweet_dt.strftime('%Y-%m-%d %H:%M UTC')}"
+            updated["published_ts"] = tweet_dt.timestamp()
+            updated["published"] = tweet_dt.astimezone(BEIJING_TZ).strftime("%Y-%m-%d %H:%M (北京时间)")
+        except Exception:
+            pass
+        return updated, None
+
     url_dt = _extract_date_from_url(real_url)
     if url_dt is not None and _is_stale_article(url_dt, True, now_utc):
         return None, f"URL日期 {url_dt.strftime('%Y-%m-%d')}"
@@ -363,13 +419,18 @@ def _verify_single_item(item: dict, now_utc: datetime) -> tuple[dict | None, str
     return updated, None
 
 
-def verify_items_freshness(items: list, now_utc: datetime) -> tuple[list, list]:
-    """Verify real article publish dates in parallel; returns (fresh_items, stale_ids)."""
+def verify_items_freshness(
+    items: list,
+    now_utc: datetime,
+    seen_set: set | None = None,
+) -> tuple[list, list]:
+    """Verify real article publish dates in parallel; returns (fresh_items, skipped_ids)."""
     if not items:
         return [], []
 
+    seen_lookup = seen_set or set()
     fresh_items = []
-    stale_ids = []
+    skipped_ids = []
     seen_links = set()
 
     with ThreadPoolExecutor(max_workers=6) as pool:
@@ -377,33 +438,58 @@ def verify_items_freshness(items: list, now_utc: datetime) -> tuple[list, list]:
 
     for orig_item, (verified_item, reason) in results:
         if verified_item is None:
-            stale_ids.append(orig_item["id"])
+            skipped_ids.append(orig_item["id"])
             print(f"[INFO] 过滤陈旧新闻 ({reason}): {orig_item.get('title', '')[:90]}")
             continue
         link = verified_item.get("link") or ""
-        if link and link in seen_links:
-            stale_ids.append(orig_item["id"])
+        canonical_id = make_id(link) if link else ""
+        if (link and link in seen_links) or (canonical_id and canonical_id != orig_item["id"] and canonical_id in seen_lookup):
+            skipped_ids.append(orig_item["id"])
+            if canonical_id:
+                skipped_ids.append(canonical_id)
             continue
         if link:
             seen_links.add(link)
+            verified_item["canonical_id"] = canonical_id
         fresh_items.append(verified_item)
 
     fresh_items.sort(key=lambda x: float(x.get("published_ts", 0) or 0), reverse=True)
-    return fresh_items, stale_ids
+    return fresh_items, skipped_ids
 
 
-def select_balanced_items(items: list, limit: int = MAX_AI_ITEMS) -> list:
-    """Deduplicate identical titles within the batch and round-robin across sources (newest first)."""
+def select_balanced_items(
+    items: list,
+    limit: int = MAX_AI_ITEMS,
+    recent_alerts: list | None = None,
+) -> list:
+    """Deduplicate identical/near-duplicate headlines (within batch & vs recent alerts) and round-robin across sources."""
     seen_titles = set()
-    by_source: dict[str, list] = {}
+    kept_token_sets: list[set[str]] = []
+    alert_token_sets: list[set[str]] = []
+    for a in (recent_alerts or []):
+        for field in ("title", "summary"):
+            t = _title_tokens(a.get(field, ""))
+            if len(t) >= 3:
+                alert_token_sets.append(t)
 
+    by_source: dict[str, list] = {}
     sorted_items = sorted(items, key=lambda x: float(x.get("published_ts", 0) or 0), reverse=True)
     for it in sorted_items:
-        norm_title = _NON_WORD_RE.sub("", (it.get("title") or "").lower())[:80]
+        clean_t = _clean_title(it.get("title") or "")
+        norm_title = _NON_WORD_RE.sub("", clean_t.lower())[:80]
         if norm_title and norm_title in seen_titles:
             continue
+
+        tokens = _title_tokens(clean_t)
+        if any(_is_similar_headline(tokens, prev) for prev in alert_token_sets):
+            continue
+        if any(_is_similar_headline(tokens, prev) for prev in kept_token_sets):
+            continue
+
         if norm_title:
             seen_titles.add(norm_title)
+        if len(tokens) >= 3:
+            kept_token_sets.append(tokens)
         src = it.get("source", "other")
         by_source.setdefault(src, []).append(it)
 
@@ -431,12 +517,13 @@ def fetch_rss(
     seen_set: set,
     check_kw: bool = False,
     cutoff: datetime | None = None,
+    max_entries: int = 10,
 ) -> list:
     items = []
     try:
         resp = requests.get(url, headers=HEADERS, timeout=15)
         feed = feedparser.parse(resp.content)
-        for entry in feed.entries[:10]:
+        for entry in feed.entries[:max_entries]:
             title = entry.get("title", "").strip()
             link = entry.get("link", "").strip()
             summary = re.sub(r"<[^>]+>", "", entry.get("summary", ""))[:260].strip()
@@ -772,7 +859,7 @@ SYSTEM_PROMPT_SPEC = {
     "noise_filtering_rules": [
         "严格降噪：忽略无关新闻、重复报道、纯水文、普通价格复盘或无实质影响的小道消息。",
         "严禁旧闻新发：若新闻内容明显属于数天、数周或数月前的历史旧闻（例如媒体重新索引/修改旧稿导致抓取时间显示为今天，但事件本身并非今日新进展），必须直接忽略。",
-        "事件级去重：若某新闻与【近12小时已推送事件】属于同一事件且无实质性新进展（如新数据、官方回应、局势反转），必须忽略，避免连续几小时重复推送同一事件。",
+        f"事件级去重：逐条对照【近{EVENT_MEMORY_HOURS}小时已推送事件】，只要属于同一底层事件（即使换了不同媒体转载、改写标题、或仅为评论/复盘而无实质性新数据/官方回应/局势反转），必须直接忽略；同一批次内多家媒体报道同一事件时只保留最权威的一条，严禁同批输出重复事件。",
         "仅保留重要性 >= 7/10 的事件；最多精选 4 条，按重要性从高到低排序。",
         "若本小时没有任何值得提醒的重要事件，必须返回 {\"no_alert\": true, \"hourly_overview\": \"\", \"events\": []}。",
     ],
@@ -885,7 +972,7 @@ def build_user_prompt(
     if recent_alerts:
         alert_lines = [
             f"- [{a.get('time', '')}] [{a.get('target', '')}] {a.get('summary', '')}"
-            for a in recent_alerts[-15:]
+            for a in recent_alerts[-MAX_RECENT_ALERTS:]
             if a.get("summary")
         ]
         if alert_lines:
@@ -1181,16 +1268,25 @@ def main():
             new_items.extend(
                 fetch_rss(f"X/@{handle}", f"{x_rss_base}/{handle}", seen_set, check_kw=False, cutoff=cutoff)
             )
+    elif X_ACCOUNTS:
+        x_query = "+OR+".join(f"site:x.com/{h}" for h in X_ACCOUNTS)
+        x_gnews_url = (
+            f"https://news.google.com/rss/search?q=({x_query})+when:{LOOKBACK_HOURS}h"
+            "&hl=en-US&gl=US&ceid=US:en"
+        )
+        new_items.extend(
+            fetch_rss("GNews-X", x_gnews_url, seen_set, check_kw=False, cutoff=cutoff, max_entries=20)
+        )
 
-    selected_items = select_balanced_items(new_items, limit=MAX_AI_ITEMS)
-    selected_items, stale_ids = verify_items_freshness(selected_items, now_utc)
+    selected_items = select_balanced_items(new_items, limit=MAX_AI_ITEMS, recent_alerts=recent_alerts)
+    selected_items, skipped_ids = verify_items_freshness(selected_items, now_utc, seen_set=seen_set)
     print(
         f"[INFO] 过去 {LOOKBACK_HOURS}h 内抓到 {len(new_items)} 条新增资讯，"
-        f"过滤陈旧/重复链接 {len(stale_ids)} 条，均衡去重后送入 AI {len(selected_items)} 条"
+        f"过滤陈旧/重复链接 {len(skipped_ids)} 条，均衡去重后送入 AI {len(selected_items)} 条"
         f"（近 {EVENT_MEMORY_HOURS}h 已推事件记忆 {len(recent_alerts)} 条）"
     )
     if not selected_items:
-        for sid in stale_ids:
+        for sid in skipped_ids:
             if sid not in seen_set:
                 seen_list.append(sid)
                 seen_set.add(sid)
@@ -1219,6 +1315,11 @@ def main():
         push_title = build_push_title(report_data, bj_now)
         send_wechat_pushplus(push_title, markdown_report)
 
+        title_by_link = {
+            it["link"]: _clean_title(it.get("title", ""))
+            for it in selected_items
+            if it.get("link") and it.get("title")
+        }
         bj_label = bj_now.strftime("%Y-%m-%d %H:%M (北京时间)")
         for ev in report_data.get("events", []):
             summary = (ev.get("event_summary") or "").strip()
@@ -1227,18 +1328,20 @@ def main():
                     "time": bj_label,
                     "ts": now_utc.timestamp(),
                     "target": ev.get("target", ""),
+                    "title": title_by_link.get(ev.get("link", ""), "")[:160],
                     "summary": summary[:160],
                 })
 
-    # 仅将实际送入 AI 研判的条目及已识别的陈旧条目标记为已读，并在推送完成后再落盘，防止漏报或中途报错丢失
-    for sid in stale_ids:
+    # 仅将实际送入 AI 研判的条目及已识别的陈旧/重复条目标记为已读，并在推送完成后再落盘
+    for sid in skipped_ids:
         if sid not in seen_set:
             seen_list.append(sid)
             seen_set.add(sid)
     for it in selected_items:
-        if it["id"] not in seen_set:
-            seen_list.append(it["id"])
-            seen_set.add(it["id"])
+        for uid in (it["id"], it.get("canonical_id", "")):
+            if uid and uid not in seen_set:
+                seen_list.append(uid)
+                seen_set.add(uid)
     save_state(seen_list, recent_alerts)
 
 
