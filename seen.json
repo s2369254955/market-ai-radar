@@ -843,16 +843,46 @@
     "c22351120993",
     "1e84e55d9fcb",
     "6ee997bf722b",
-    "a006a745e460"
+    "a006a745e460",
+    "9486c97d2750",
+    "9b9a414319a2",
+    "42d6fa384fc0",
+    "d6a02a7dcd27",
+    "f0dee677d9aa",
+    "b53b27f572c7",
+    "dcd0096b16ea",
+    "47b7487ac224",
+    "5641b0c5a169",
+    "a2b36225169d",
+    "c595a68aa324",
+    "ebdc3f43d377",
+    "4dbe15be918d",
+    "31e62862028b",
+    "7a22e4fc566c",
+    "5a6e54cf03a5",
+    "f4d3400a86ad",
+    "b42986141db2",
+    "46c881a716ac",
+    "f131a16af78a",
+    "62361de82591",
+    "bbb66c4ea1e4",
+    "00c503380d37",
+    "f918acf218a4",
+    "c4feecc26a10",
+    "c59e0582e1aa",
+    "804ad12d628d",
+    "111bcb07542d",
+    "ed2221967f2a",
+    "21e8a2e100b9",
+    "6eb1284083c9",
+    "60b3362cd9c5",
+    "e1fac92259dc",
+    "11edfb4464e3",
+    "a7b11dad01d9",
+    "2bd7b2e03bc5",
+    "dda4145be1c4"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-08 03:01 (北京时间)",
-      "ts": 1796670118.5267,
-      "target": "BTC",
-      "title": "BTC news: Quantum-safe bitcoin payments now cost about $1, down from as much as $200",
-      "summary": "量子安全比特币支付成本从最高约200美元降至约1美元，大幅降低量子安全交易门槛。"
-    },
     {
       "time": "2026-12-09 00:00 (北京时间)",
       "ts": 1796745654.033224,
@@ -922,6 +952,13 @@
       "target": "Anthropic",
       "title": "Meta takes on OpenAI and Anthropic with a smarter, cheaper Muse Ember",
       "summary": "Meta发布更智能、更便宜的Muse Ember模型，直接对标OpenAI与Anthropic。"
+    },
+    {
+      "time": "2026-12-09 04:00 (北京时间)",
+      "ts": 1796760053.503746,
+      "target": "BTC",
+      "title": "JUST IN: 🇬🇧 Bank of England and FCA approve USDC and EURC to begin testing settlement of tokenized securities. @WatcherGuru",
+      "summary": "英国央行与FCA批准USDC和EURC开始测试代币化证券结算。"
     }
   ]
 }
