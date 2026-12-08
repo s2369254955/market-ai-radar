@@ -957,7 +957,33 @@
     "8dd67a6a8ac3",
     "62c25bea5b52",
     "df60c1b459c0",
-    "43aae61d0a34"
+    "43aae61d0a34",
+    "d44a96f6921c",
+    "0f4691000dd7",
+    "1cc34a582a5e",
+    "2277600bc74c",
+    "302ac6f45d19",
+    "594714b31881",
+    "9270c5ffd76e",
+    "35cfe7622073",
+    "ec23f7c7dba6",
+    "f6cc7a414f7e",
+    "33bd0e38690f",
+    "fd217af8a33e",
+    "1f9bf4aa624c",
+    "48d34152eb2d",
+    "2c17ea498743",
+    "90f27bcd4aaa",
+    "1a78bc3a119b",
+    "fffa28101e3c",
+    "b1433a5323ad",
+    "19b016b31c40",
+    "5eb3e88a7b21",
+    "5017519ffa07",
+    "a508630bd082",
+    "6ffb53fb4f24",
+    "80300c061d8b",
+    "9671a25797ef"
   ],
   "recent_alerts": [
     {
@@ -1057,6 +1083,20 @@
       "target": "NVDA",
       "title": "Nvidia and China agreed to ‘non-public’ conditions for key technology, testimony shows",
       "summary": "黄仁勋证词显示英伟达与中国就关键技术达成了非公开条件。"
+    },
+    {
+      "time": "2026-12-09 07:00 (北京时间)",
+      "ts": 1796770856.262423,
+      "target": "Anthropic",
+      "title": "Anthropic CEO backs bills that could let US regulators block models",
+      "summary": "Anthropic CEO 公开支持可能赋予美国监管机构阻止 AI 模型发布权力的法案。"
+    },
+    {
+      "time": "2026-12-09 07:00 (北京时间)",
+      "ts": 1796770856.262423,
+      "target": "BTC",
+      "title": "GameStop Exits Bitcoin Holdings, Selling 3,858 BTC for $328.7 Million in Q3 According to its latest Form 10-Q filing, GameStop held no Bitco",
+      "summary": "GameStop 在 Q3 清仓 3,858 枚比特币，套现 3.287 亿美元，截至 10 月 31 日已无 BTC 持仓。"
     }
   ]
 }
