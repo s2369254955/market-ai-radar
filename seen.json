@@ -769,23 +769,43 @@
     "74682f155bd7",
     "0c7397317804",
     "bffb4025c536",
-    "bfca7cc9717d"
+    "bfca7cc9717d",
+    "85e1c28ce2de",
+    "90a107a537c2",
+    "0eccc615c149",
+    "b33201d11ea3",
+    "76c15cb4fdf9",
+    "efa1af303766",
+    "d129ebbabde1",
+    "5391bd138f44",
+    "106baa6ef271",
+    "230aed33e3fd",
+    "b84a1dd69008",
+    "7ca7a6e2088c",
+    "3c5888f63669",
+    "32699f84c6ef",
+    "bb5e6a784670",
+    "867acf3e7c80",
+    "5be5b97fae64",
+    "7df377c51f8e",
+    "651acc996b00",
+    "f2c527468b79",
+    "7af56046110b",
+    "64fa98c65a63",
+    "22d114681b1c",
+    "dc33b50bc705",
+    "02e11d43a58d",
+    "2674dc24c0be",
+    "ecb91064c1cd",
+    "4780fcf6b46b",
+    "dce196109d62",
+    "6d610fac7009",
+    "0ba1be8a9e2c",
+    "280f41dd1995",
+    "764ac08160ab",
+    "4e012f1108fd"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-08 01:01 (北京时间)",
-      "ts": 1796662917.910757,
-      "target": "BTC",
-      "title": "NYSE parent ICE to allow USDC as collateral for crypto futures",
-      "summary": "NYSE母公司ICE规则变更允许USDC作为加密期货抵押品，12月21日生效，支持近实时保证金追加。"
-    },
-    {
-      "time": "2026-12-08 01:01 (北京时间)",
-      "ts": 1796662917.910757,
-      "target": "NVDA",
-      "title": "Inside Nvidia's \"secret agreement\" with Beijing, hidden from the U.S. until last week",
-      "summary": "CBS News报道英伟达与北京之间存在未向美国披露的秘密协议，直至上周才曝光。"
-    },
     {
       "time": "2026-12-08 03:01 (北京时间)",
       "ts": 1796670118.5267,
@@ -834,6 +854,34 @@
       "target": "Anthropic",
       "title": "Intuit Partners With Anthropic to Bring Claude to QuickBooks",
       "summary": "Intuit宣布与Anthropic合作，将Claude AI模型集成到QuickBooks财务软件。"
+    },
+    {
+      "time": "2026-12-09 02:01 (北京时间)",
+      "ts": 1796752876.351962,
+      "target": "BTC",
+      "title": "JUST IN: 🇺🇸 United States officially finalizes rule allowing crypto investments in 401(k) retirement plans. 🔴 Source: WG News Terminal @Watc",
+      "summary": "美国正式最终确定规则，允许加密货币投资于401(k)退休计划。"
+    },
+    {
+      "time": "2026-12-09 02:01 (北京时间)",
+      "ts": 1796752876.351962,
+      "target": "NVDA",
+      "title": "Nvidia Is Supposed to Submit Its 10-Q Filing by Dec. 9. Here’s What Would Happen If It Misses the Deadline.",
+      "summary": "英伟达应在12月9日前提交10-Q财报，若错过最后期限可能触发退市程序或进一步股价下跌。"
+    },
+    {
+      "time": "2026-12-09 02:01 (北京时间)",
+      "ts": 1796752876.351962,
+      "target": "BTC",
+      "title": "JUST IN: Robinhood $HOOD officially launches 24/7 crypto perps trading. 🔴 Source: WG News Terminal @WatcherGuru",
+      "summary": "Robinhood正式推出7x24小时加密货币永续合约交易。"
+    },
+    {
+      "time": "2026-12-09 02:01 (北京时间)",
+      "ts": 1796752876.351962,
+      "target": "Anthropic",
+      "title": "Meta takes on OpenAI and Anthropic with a smarter, cheaper Muse Ember",
+      "summary": "Meta发布更智能、更便宜的Muse Ember模型，直接对标OpenAI与Anthropic。"
     }
   ]
 }
