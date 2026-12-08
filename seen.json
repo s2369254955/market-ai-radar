@@ -880,7 +880,49 @@
     "11edfb4464e3",
     "a7b11dad01d9",
     "2bd7b2e03bc5",
-    "dda4145be1c4"
+    "dda4145be1c4",
+    "f61b99360669",
+    "a66b2edd28a7",
+    "dd8b5a09e957",
+    "57c7ff93a719",
+    "0cf346fa2e9b",
+    "9f42395c6cb9",
+    "10d792eda0d9",
+    "48fa312c5dea",
+    "8cfbd61b4b0a",
+    "2acc07e34039",
+    "81f028dff52c",
+    "fd6df531dd9d",
+    "02174981294a",
+    "25a3eaea891c",
+    "09851484945b",
+    "acccad54ee24",
+    "67b742dd08af",
+    "603e6c241f2e",
+    "296ce7c008de",
+    "301cfcce4a25",
+    "a5ce963290af",
+    "a9b35944121f",
+    "172ca3ec55a6",
+    "31b94ffa9ed0",
+    "bdd22f5e9b31",
+    "5a1c3dd0fb01",
+    "c58e76937006",
+    "4e3fed15b581",
+    "21908018bd3b",
+    "4ff50fa005d8",
+    "1b626df01b8d",
+    "4b0f0c830b28",
+    "57379a52fd87",
+    "c5c26caa8ef3",
+    "a70b13a4141f",
+    "056b16a90d42",
+    "95b9a98dfd93",
+    "06228f041dc1",
+    "845eee93900e",
+    "0edda37b90d1",
+    "1f3619f5b98e",
+    "ec3c14ec1200"
   ],
   "recent_alerts": [
     {
@@ -959,6 +1001,20 @@
       "target": "BTC",
       "title": "JUST IN: 🇬🇧 Bank of England and FCA approve USDC and EURC to begin testing settlement of tokenized securities. @WatcherGuru",
       "summary": "英国央行与FCA批准USDC和EURC开始测试代币化证券结算。"
+    },
+    {
+      "time": "2026-12-09 05:00 (北京时间)",
+      "ts": 1796763647.347951,
+      "target": "NVDA",
+      "title": "Nvidia Wavers As CEO Huang Heads For 'Classified' Testimony. Is Nvidia Stock A Buy Now?",
+      "summary": "英伟达 CEO 黄仁勋将就公司相关事宜进行“机密”证词，英伟达股价盘中震荡。"
+    },
+    {
+      "time": "2026-12-09 05:00 (北京时间)",
+      "ts": 1796763647.347951,
+      "target": "Anthropic",
+      "title": "Anthropic to stop users from developing new or improved code-breaking methods",
+      "summary": "Anthropic 将阻止用户使用 Claude 开发新的或改进的密码破解方法，涉及与国家安全机构的合作。"
     }
   ]
 }
