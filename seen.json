@@ -1,24 +1,5 @@
 {
   "seen_ids": [
-    "c0e83134ccd2",
-    "dca5e64132c1",
-    "bec837b0193e",
-    "77357836c9fe",
-    "d6d394cff72f",
-    "2bb14077ef3d",
-    "f92a598e0af2",
-    "d3f19e37531f",
-    "ce6066911ba4",
-    "4663d1e68790",
-    "c4559d468e5f",
-    "dda660d1a2d5",
-    "5bfb1d3009ae",
-    "fbb72ab5c682",
-    "59f2e5a0233a",
-    "40b808ef261f",
-    "11a50f3534ca",
-    "cfa4bc1db263",
-    "f7df47d25b6c",
     "27396dcb7bf2",
     "0d631b16b0ac",
     "65708fd495e3",
@@ -999,51 +980,28 @@
     "696d55dd9fa7",
     "76cc0c17e9fe",
     "e5437455bcb0",
-    "28fd96a38e03"
+    "28fd96a38e03",
+    "47d1d400dbc0",
+    "b06202cd5c6c",
+    "b4f10ac1c1a2",
+    "a12151409226",
+    "b36f94348205",
+    "130193f521b6",
+    "3b7ce25a29d7",
+    "5b88379def12",
+    "54b1c1016d67",
+    "736826d61ffd",
+    "b350e0070e5e",
+    "faebfd99eff7",
+    "79e4e6ac9b2a",
+    "98b2a58870f4",
+    "45fda3c6d655",
+    "0898e66bcf81",
+    "16497578df7b",
+    "d7b2bb247117",
+    "f6325681764a"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-10 00:00 (北京时间)",
-      "ts": 1796832049.338565,
-      "target": "跨标的",
-      "title": "The Fed is expected to raise rates today. Three things I'm watching: • Since a quarter point seems a done deal, watch how many officials pencil in multiple incr",
-      "summary": "美联储将于今日公布利率决议，市场预期加息25bp，关注点在于点阵图是否暗示2027年多次加息及反对票情况。"
-    },
-    {
-      "time": "2026-12-10 00:00 (北京时间)",
-      "ts": 1796832049.338565,
-      "target": "NVDA",
-      "title": "Nvidia Delays Quarterly Report Due to Material Weaknesses in Internal Controls",
-      "summary": "英伟达因内部控制存在重大缺陷，宣布延迟提交10-Q季度报告，触发退市程序风险。"
-    },
-    {
-      "time": "2026-12-10 00:00 (北京时间)",
-      "ts": 1796832049.338565,
-      "target": "Anthropic",
-      "title": "Google's new enterprise AI agent allows users to tap into Anthropic, OpenAI models",
-      "summary": "谷歌推出企业级AI代理，允许用户接入Anthropic Claude和OpenAI模型，扩大Claude企业分发渠道的同时加剧模型层竞争。"
-    },
-    {
-      "time": "2026-12-10 01:00 (北京时间)",
-      "ts": 1796835657.248419,
-      "target": "Anthropic",
-      "title": "Anthropic Will Join the Nasdaq-100 on Dec. 21. History Says This Is What Happens to Stocks Before Index Inclusion.",
-      "summary": "Anthropic 确认将于12月21日加入纳斯达克100指数。"
-    },
-    {
-      "time": "2026-12-10 01:00 (北京时间)",
-      "ts": 1796835657.248419,
-      "target": "NVDA",
-      "title": "JUST IN: Nvidia $NVDA expected to meet today's 10-Q filing deadline. 🔴 Source: WG News terminal @WatcherGuru",
-      "summary": "WatcherGuru 称英伟达预计将在今日提交 10-Q 报告，满足截止日期。"
-    },
-    {
-      "time": "2026-12-10 01:00 (北京时间)",
-      "ts": 1796835657.248419,
-      "target": "BTC",
-      "title": "Crypto stocks rally as Google report eases quantum computing fears, bitcoin reclaims $50,000",
-      "summary": "谷歌研究人员报告缓解比特币量子计算脆弱性担忧，BTC 重新站上 50,000 美元。"
-    },
     {
       "time": "2026-12-10 03:00 (北京时间)",
       "ts": 1796842834.23415,
