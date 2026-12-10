@@ -1,23 +1,5 @@
 {
   "seen_ids": [
-    "df60c1b459c0",
-    "43aae61d0a34",
-    "d44a96f6921c",
-    "0f4691000dd7",
-    "1cc34a582a5e",
-    "2277600bc74c",
-    "302ac6f45d19",
-    "594714b31881",
-    "9270c5ffd76e",
-    "35cfe7622073",
-    "ec23f7c7dba6",
-    "f6cc7a414f7e",
-    "33bd0e38690f",
-    "fd217af8a33e",
-    "1f9bf4aa624c",
-    "48d34152eb2d",
-    "2c17ea498743",
-    "90f27bcd4aaa",
     "1a78bc3a119b",
     "fffa28101e3c",
     "b1433a5323ad",
@@ -999,30 +981,27 @@
     "e84ba2aeb0b9",
     "136329c52c1c",
     "f243b3f33e19",
-    "e82963583e23"
+    "e82963583e23",
+    "d8b44c1e1eb6",
+    "6af8b2554db6",
+    "9e0b5da31421",
+    "0a8c0ab66a5c",
+    "5d8f680ad5ac",
+    "c411967220df",
+    "31d59eb6b8ad",
+    "bb0bd84c0159",
+    "75d43b015362",
+    "ec9ff8bd6088",
+    "9a429f53785e",
+    "69f6e07f6fb3",
+    "3405dd8fe07a",
+    "a7267e88409c",
+    "a29c4d23c962",
+    "bfd7919fee8e",
+    "b9415aba0bc0",
+    "dfae08a1973e"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-09 07:00 (北京时间)",
-      "ts": 1796770856.262423,
-      "target": "Anthropic",
-      "title": "Anthropic CEO backs bills that could let US regulators block models",
-      "summary": "Anthropic CEO 公开支持可能赋予美国监管机构阻止 AI 模型发布权力的法案。"
-    },
-    {
-      "time": "2026-12-09 07:00 (北京时间)",
-      "ts": 1796770856.262423,
-      "target": "BTC",
-      "title": "GameStop Exits Bitcoin Holdings, Selling 3,858 BTC for $328.7 Million in Q3 According to its latest Form 10-Q filing, GameStop held no Bitco",
-      "summary": "GameStop 在 Q3 清仓 3,858 枚比特币，套现 3.287 亿美元，截至 10 月 31 日已无 BTC 持仓。"
-    },
-    {
-      "time": "2026-12-09 08:00 (北京时间)",
-      "ts": 1796774454.567955,
-      "target": "NVDA",
-      "title": "BREAKING NEWS 🚨: Rubin NVL72 is up to 5x better than GB300 NVL72 on the latest 2.8-trillion-parameter Kimi K3.1 Pro model using @vllm_project! Great work by the",
-      "summary": "SemiAnalysis称，在2.8万亿参数Kimi K3.1 Pro模型上，Rubin NVL72性能最高达GB300 NVL72的5倍（基于vLLM）。"
-    },
     {
       "time": "2026-12-09 09:01 (北京时间)",
       "ts": 1796778066.233143,
@@ -1232,6 +1211,13 @@
       "target": "Anthropic",
       "title": "Anthropic initiated with Outperform rating at Evercore",
       "summary": "Evercore首次覆盖Anthropic，给予“跑赢大盘”评级。"
+    },
+    {
+      "time": "2026-12-10 08:01 (北京时间)",
+      "ts": 1796860868.025172,
+      "target": "NVDA",
+      "title": "Nvidia says it may owe large fines as it reviews chip shipments in Taiwan",
+      "summary": "英伟达在10-Q风险披露中表示，在审查台湾芯片出货时可能面临大额罚款。"
     }
   ]
 }
