@@ -1,31 +1,5 @@
 {
   "seen_ids": [
-    "c20472f4e191",
-    "eccd31d34ad4",
-    "540a50bb0556",
-    "074105720d7c",
-    "4b4bb9214f18",
-    "9891d3ce51d1",
-    "f53539a0a719",
-    "ec30c304c66a",
-    "361b5747c68d",
-    "1bfd64e0f3c0",
-    "e86abf9fabc9",
-    "10138ba7164a",
-    "f1055d805829",
-    "0ff27877405c",
-    "ce1143589627",
-    "6402af076c4a",
-    "61bb3c0aed12",
-    "28243b9221da",
-    "4fb2085b5d77",
-    "ede4641d404b",
-    "8351cfb0b170",
-    "54cd43a5ab67",
-    "213d153eadef",
-    "278c669150cf",
-    "282a8d7909d4",
-    "8634ce82f735",
     "787c0c0f09cd",
     "e29f14eda638",
     "70572f8869c0",
@@ -999,7 +973,33 @@
     "fad061d3f586",
     "3408cfa325c7",
     "4b846a5769d4",
-    "22a57a46228d"
+    "22a57a46228d",
+    "5b74762208bf",
+    "63d7036583d0",
+    "d17f9e6a92ea",
+    "9751af2ec400",
+    "e2069e2cb40f",
+    "49acc1e2819b",
+    "38f4d04eed46",
+    "8171a1b15c35",
+    "6907868021a0",
+    "c94b941fce69",
+    "1b3b2f14369c",
+    "c59fd855b9b5",
+    "b8b0369ba15f",
+    "4a69904371ab",
+    "e5ea93c81638",
+    "b96b19af2863",
+    "a738efc7c691",
+    "69dd574f969a",
+    "233227bb9a94",
+    "1a014f648ab1",
+    "c635e769a1d1",
+    "af04c02c4c20",
+    "b374302ea2a2",
+    "2a3a417e3429",
+    "f25247ad2efb",
+    "4942b6042e3c"
   ],
   "recent_alerts": [
     {
@@ -1239,6 +1239,20 @@
       "target": "BTC",
       "title": "Tether Says Excess Reserves Fall to Just Over $6 Billion After Crypto Market Rout Tether, issuer of the world's largest stablecoin USDT, sai",
       "summary": "Tether称其超额储备从9月底约80亿美元降至略超60亿美元，因近期加密市场抛售。"
+    },
+    {
+      "time": "2026-12-10 15:00 (北京时间)",
+      "ts": 1796886055.286236,
+      "target": "NVDA",
+      "title": "Nvidia Warns Of Risks To Classified U.S. Government Contracts As It Reviews Security Clearance Compliance",
+      "summary": "英伟达在10-Q风险披露中警告，因审查安全许可合规，可能失去涉密美国政府合同。"
+    },
+    {
+      "time": "2026-12-10 15:00 (北京时间)",
+      "ts": 1796886055.286236,
+      "target": "Anthropic",
+      "title": "Music Publishers Refile Suit Against Anthropic CEO Amodei Personally, Citing Document Approving BitTorrent Piracy",
+      "summary": "音乐出版商重新对Anthropic CEO Dario Amodei提起个人诉讼，引用其批准BitTorrent盗版的文件。"
     }
   ]
 }
