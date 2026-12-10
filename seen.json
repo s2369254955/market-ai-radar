@@ -1,29 +1,5 @@
 {
   "seen_ids": [
-    "ff9ffaf3a604",
-    "1c548efc510b",
-    "9c6d5e56967f",
-    "67b8ec6a95db",
-    "3e2ed67486ec",
-    "9864686fcaf3",
-    "c32cebcaeb81",
-    "35a383fbc8bb",
-    "2716c46d4dad",
-    "82092e9686dc",
-    "fdbe72097c15",
-    "aef34733699d",
-    "a2945c4f6630",
-    "c6cecdebc140",
-    "1dd041d82e8a",
-    "02af654f185e",
-    "52f794750ad9",
-    "2f0a968d3d7f",
-    "a959b83f9c64",
-    "45390bc33227",
-    "bf95004b206e",
-    "c54638ee37f9",
-    "555f5b6d65f8",
-    "bec70c5547af",
     "db5183c3678f",
     "f68e581b1b04",
     "014da8a35966",
@@ -999,7 +975,31 @@
     "bb674e24a866",
     "6b6af61eb3fe",
     "10085d44e955",
-    "8b91f86e09b0"
+    "8b91f86e09b0",
+    "ee999ca25114",
+    "4abb6efddf15",
+    "e874bb2fbee7",
+    "7f67e915b719",
+    "a1c77ec94385",
+    "eea8ca21a9cb",
+    "60298ef1392c",
+    "03b896b5f6b7",
+    "315ceb204af7",
+    "28d5e9ba2171",
+    "638255ca7965",
+    "30fa5cb5c83b",
+    "02807d86b4b0",
+    "5ffff42643ae",
+    "7195f59b23a6",
+    "d3be48f74cc9",
+    "4510b09ac4e4",
+    "b2fd5b317db3",
+    "021506ad3cd7",
+    "1f0caf776f93",
+    "b8b18933a60c",
+    "97f3a0abe189",
+    "eb4057475f97",
+    "a05693395238"
   ],
   "recent_alerts": [
     {
@@ -1246,6 +1246,20 @@
       "target": "BTC",
       "title": "Dolomite’s USD1 pool has less than a cent available for withdrawals",
       "summary": "Dolomite 上 USD1 稳定币借贷池可用流动性不足一美分，World Liberty Financial 偿还 88% 债务后出借人秒提资金。"
+    },
+    {
+      "time": "2026-12-10 22:00 (北京时间)",
+      "ts": 1796911241.840464,
+      "target": "跨标的",
+      "title": "US November CPI Rises 3.7% YoY, Core CPI Rises 2.9%, Both in Line With Expectations US unadjusted CPI rose 3.7% YoY in November, while core",
+      "summary": "美国11月未季调CPI同比3.7%，核心CPI同比2.9%，均符合预期；季调后CPI环比-0.1%，核心CPI环比0.2%，均符合预期。"
+    },
+    {
+      "time": "2026-12-10 22:00 (北京时间)",
+      "ts": 1796911241.840464,
+      "target": "BTC",
+      "title": "Bitcoin Futures Net Longs Near Record at 12% of Open Interest Despite Crypto Slump",
+      "summary": "尽管加密市场下跌，比特币期货净多头持仓占未平仓合约比例接近纪录，达12%。"
     }
   ]
 }
