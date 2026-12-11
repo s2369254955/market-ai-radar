@@ -1,29 +1,5 @@
 {
   "seen_ids": [
-    "97f3a0abe189",
-    "eb4057475f97",
-    "a05693395238",
-    "312d84deaf76",
-    "630a67a52d57",
-    "39f81804c022",
-    "c175ff93241b",
-    "688aa7218edd",
-    "f9f55d3e06f3",
-    "0214a789fd5e",
-    "25597bfcc0f5",
-    "526fec637b92",
-    "83cd0982f9bf",
-    "df12b9bf185f",
-    "1982e11e2c40",
-    "7b0ee942d900",
-    "3389fb04ac85",
-    "2063b9b6028e",
-    "64b3bad45ac4",
-    "1ae528c951d6",
-    "471b4fedf4ad",
-    "3f690d3dae63",
-    "607e3bc570d2",
-    "a1f9e00238e6",
     "c11b7ec93868",
     "cd6c2ce300ee",
     "fadce112e518",
@@ -999,37 +975,33 @@
     "cc90654545c7",
     "6b101f77bbb6",
     "1f9c3bd42ae6",
-    "0a662119f9e9"
+    "0a662119f9e9",
+    "16e9000e0a0b",
+    "03c67fd8eb82",
+    "9df5e75bb4a4",
+    "eabac47dfa12",
+    "bb58d938e81a",
+    "5ef03a40bffc",
+    "a4a821a97680",
+    "106594f63a02",
+    "cae3123e1dc5",
+    "1243758dfb64",
+    "b1c6866736d9",
+    "ef5e8199fcd0",
+    "8c901de28849",
+    "55b4e4ed0799",
+    "71243cec5f72",
+    "73f2d8a05e1e",
+    "9cb75924f9a0",
+    "7d341160f10c",
+    "a0d13299e97e",
+    "f214343294ea",
+    "9ad8dcd73d83",
+    "175d3c958dc7",
+    "b77e0e49701a",
+    "d0e7187dbf25"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-11 03:00 (北京时间)",
-      "ts": 1796929254.453998,
-      "target": "NVDA",
-      "title": "Read CEO Jensen Huang's statement to Congress, which outlines a major shift in Nvidia's business model",
-      "summary": "英伟达CEO黄仁勋在国会声明中概述公司业务模式重大转变，将跟踪AI芯片流向。"
-    },
-    {
-      "time": "2026-12-11 03:00 (北京时间)",
-      "ts": 1796929254.453998,
-      "target": "BTC",
-      "title": "JUST IN: 🇺🇸 FDIC officially establishes regulatory framework for US banks to issue crypto stablecoins through subsidiaries under the GENIUS",
-      "summary": "FDIC正式建立监管框架，允许美国银行通过子公司发行加密稳定币，依据GENIUS法案。"
-    },
-    {
-      "time": "2026-12-11 03:00 (北京时间)",
-      "ts": 1796929254.453998,
-      "target": "跨标的",
-      "title": "Trump suggests that Kevin Warsh doesn't really want to raise interest rates but is unwilling to \"take on the board.\" \"It's not easy for Kevin, he doesn't want t",
-      "summary": "特朗普表示美联储主席Kevin Warsh并不想加息，只是不愿对抗董事会。"
-    },
-    {
-      "time": "2026-12-11 03:00 (北京时间)",
-      "ts": 1796929254.453998,
-      "target": "NVDA",
-      "title": "Nebius Sinks 7% as Nvidia Flags Neocloud Financing Delays: Cramer Says “The Winnowing Out Is Beginning”",
-      "summary": "英伟达指出Neocloud融资延迟，导致Nebius下跌7%，Cramer称行业出清开始。"
-    },
     {
       "time": "2026-12-11 04:00 (北京时间)",
       "ts": 1796932850.864085,
@@ -1302,6 +1274,13 @@
       "target": "Anthropic",
       "title": "Millions of Anthropic shares are set to land in ‘Trump accounts,’ following SpaceX’s lead",
       "summary": "数百万股 Anthropic 股票将进入“特朗普账户”，联合创始人承诺向近 2000 万儿童分配股份，类似 SpaceX 先例。"
+    },
+    {
+      "time": "2026-12-12 03:00 (北京时间)",
+      "ts": 1797015654.851302,
+      "target": "跨标的",
+      "title": "A lawyer for Lisa Cook raised concerns Friday that Monday's inquiry at the White House looks like “an ambush” to build a criminal case against her after Kevin H",
+      "summary": "美联储理事 Lisa Cook 的律师质疑白宫周一的质询意图，称其像是为构建刑事案件而设伏，并指 Kevin Hassett 表示司法部律师将提交证据。"
     }
   ]
 }
