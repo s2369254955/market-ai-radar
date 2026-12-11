@@ -1,27 +1,5 @@
 {
   "seen_ids": [
-    "9ce826b3f665",
-    "a4948c671065",
-    "6357691e6a0a",
-    "e1d2ea3744ed",
-    "e7e6e199ebb3",
-    "f277bef48a22",
-    "28b336e6d75c",
-    "77ec904b004b",
-    "896dd97747f3",
-    "ee015da3b80c",
-    "9cba739e1cbd",
-    "a907eb8c4eb0",
-    "204440e41c40",
-    "9310fe8195fa",
-    "f2a1af83918e",
-    "82805fafc0cd",
-    "208ad7d4b333",
-    "6f47c4185caa",
-    "ff6b6960a916",
-    "109d6b4e7075",
-    "652568972629",
-    "ba646c4d57ac",
     "3d58189900e3",
     "f0fdc2227ecd",
     "f33566307ca0",
@@ -999,30 +977,31 @@
     "aa87c4dc2793",
     "46f71341c307",
     "f5d28123a740",
-    "1147d97162cf"
+    "1147d97162cf",
+    "c1fb1aefca89",
+    "2288f983d4e8",
+    "177490c2cba1",
+    "da46582c27b5",
+    "6a3862564efc",
+    "2d9c99f4e319",
+    "91900a9a98a9",
+    "2495667aa7c9",
+    "2365db4a91ef",
+    "03f8b89e2a0e",
+    "b1c43b064373",
+    "ed495dc63cfb",
+    "749fe738c315",
+    "532f24b1f248",
+    "2ec433d4987c",
+    "ae341b2729ed",
+    "08ca6ce1adbc",
+    "fea393c8f1b0",
+    "4daa68c8c3d7",
+    "c30a12126c39",
+    "7ba190d48794",
+    "5b3aae7e69f7"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-10 21:01 (北京时间)",
-      "ts": 1796907670.279284,
-      "target": "BTC",
-      "title": "Dolomite’s USD1 pool has less than a cent available for withdrawals",
-      "summary": "Dolomite 上 USD1 稳定币借贷池可用流动性不足一美分，World Liberty Financial 偿还 88% 债务后出借人秒提资金。"
-    },
-    {
-      "time": "2026-12-10 22:00 (北京时间)",
-      "ts": 1796911241.840464,
-      "target": "跨标的",
-      "title": "US November CPI Rises 3.7% YoY, Core CPI Rises 2.9%, Both in Line With Expectations US unadjusted CPI rose 3.7% YoY in November, while core",
-      "summary": "美国11月未季调CPI同比3.7%，核心CPI同比2.9%，均符合预期；季调后CPI环比-0.1%，核心CPI环比0.2%，均符合预期。"
-    },
-    {
-      "time": "2026-12-10 22:00 (北京时间)",
-      "ts": 1796911241.840464,
-      "target": "BTC",
-      "title": "Bitcoin Futures Net Longs Near Record at 12% of Open Interest Despite Crypto Slump",
-      "summary": "尽管加密市场下跌，比特币期货净多头持仓占未平仓合约比例接近纪录，达12%。"
-    },
     {
       "time": "2026-12-10 23:00 (北京时间)",
       "ts": 1796914857.299216,
@@ -1274,6 +1253,20 @@
       "target": "NVDA",
       "title": "Nvidia-backed Nscale signed $100 billion in AI deals. Now it’s scrambling for financing",
       "summary": "Nvidia支持的AI云公司Nscale签署1000亿美元AI交易后融资困难，暂停西弗吉尼亚旗舰AI园区建设。"
+    },
+    {
+      "time": "2026-12-11 22:01 (北京时间)",
+      "ts": 1796997663.42668,
+      "target": "BTC",
+      "title": "WuBlockchain Weekly: Anthropic and OpenAI Reportedly Find ECC Flaw, Nasdaq Plans Tokenized Stock Trading Platform, FDIC Finalizes Stablecoin",
+      "summary": "Anthropic 与 OpenAI 据报发现椭圆曲线密码学(ECC)缺陷，OpenAI 后续基本复现。"
+    },
+    {
+      "time": "2026-12-11 22:01 (北京时间)",
+      "ts": 1796997663.42668,
+      "target": "Anthropic",
+      "title": "OpenAI and Anthropic Are Threatened by a Mass Shift to Cheap Chinese Models",
+      "summary": "WSJ报道称OpenAI与Anthropic面临用户大规模转向廉价中国AI模型的威胁。"
     }
   ]
 }
