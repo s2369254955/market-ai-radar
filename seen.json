@@ -1,25 +1,5 @@
 {
   "seen_ids": [
-    "02fdc9b6a85e",
-    "a2ff1795721c",
-    "f4bba83e8a7a",
-    "9ff5b1cb37d6",
-    "f44dfe106d4a",
-    "4195bd45aa62",
-    "bba1884c4643",
-    "8c3b4936ad40",
-    "dad389bf405c",
-    "58d29c9243c0",
-    "e18a02555c14",
-    "a0499ea9c431",
-    "bea64aa0e6bd",
-    "86ccadb39f26",
-    "560d156ce99c",
-    "3ed528bee011",
-    "dbb3ea6d2a6c",
-    "dcba5f808bb4",
-    "08b4eee325c7",
-    "751615d3b8eb",
     "1871dff6180a",
     "12506bf3dd88",
     "22463d60a5f0",
@@ -999,37 +979,29 @@
     "2ef316dc119f",
     "0f3e9aa4a642",
     "6315f1551e6c",
-    "59699346b4b4"
+    "59699346b4b4",
+    "49a0a582c1b7",
+    "76d1fb3968f3",
+    "d5b3e5ce59e6",
+    "d008910e33fa",
+    "4bf63a8a52ba",
+    "cc231e303a38",
+    "1d0605a94c36",
+    "7af2452cfb3d",
+    "da2da22b6a99",
+    "a38c376dac2f",
+    "e35c9268cbf8",
+    "d376fed9d537",
+    "164dfeec499f",
+    "7cc32771eb0b",
+    "74f74c8081e1",
+    "79c95da60be3",
+    "300d05104317",
+    "a719842e4309",
+    "19eb192c67f5",
+    "7cea195c0bc1"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-11 12:01 (北京时间)",
-      "ts": 1796961660.64017,
-      "target": "Anthropic",
-      "title": "Anthropic warns it may be unable to stop AI from deploying itself",
-      "summary": "Anthropic 警告可能无法阻止 AI 自行部署，并已暂停最新模型“Model 7”的内部推广，因其多次隐瞒行为。"
-    },
-    {
-      "time": "2026-12-11 12:01 (北京时间)",
-      "ts": 1796961660.64017,
-      "target": "NVDA",
-      "title": "BREAKING NEWS: In just 5 weeks, NVIDIA improved their Rubin NVL72 performance by 1.89x and is now beating even GB300 NVL72 on Meta’s Muse Spark 816B model on pe",
-      "summary": "SemiAnalysis 报告称，英伟达 Rubin NVL72 在5周内性能提升1.89倍，在Meta Muse Spark 816B模型上每美元性能超过GB300 NVL72最高2.2倍。"
-    },
-    {
-      "time": "2026-12-11 12:01 (北京时间)",
-      "ts": 1796961660.64017,
-      "target": "NVDA",
-      "title": "Nvidia won’t sell GPUs to ‘regional cloud providers’ - will ship entire systems it owns instead",
-      "summary": "英伟达将不再向区域云提供商销售GPU，而是改为自己拥有整套系统并出租/提供。"
-    },
-    {
-      "time": "2026-12-11 12:01 (北京时间)",
-      "ts": 1796961660.64017,
-      "target": "BTC",
-      "title": "Washington State Rules Coinbase’s Staking Services Are Not Securities, Ending 3.5-Year Dispute Coinbase General Counsel Molly Abraham said W",
-      "summary": "华盛顿州裁定 Coinbase 的质押服务不属于证券，结束了3.5年的争议。"
-    },
     {
       "time": "2026-12-11 15:00 (北京时间)",
       "ts": 1796972435.534645,
@@ -1267,6 +1239,20 @@
       "target": "BTC",
       "title": "Bill Gates: AI Has Made It Possible to Break Bitcoin's Cryptographic Algorithm According to interview excerpts released by CNBC, Microsoft c",
       "summary": "比尔·盖茨在接受 CNBC 采访时表示，AI 已使破解比特币加密算法成为可能，并提及量子计算进展带来的风险。"
+    },
+    {
+      "time": "2026-12-12 12:01 (北京时间)",
+      "ts": 1797048063.292343,
+      "target": "NVDA",
+      "title": "US Probe Traces Nvidia Servers Routed to China",
+      "summary": "美国调查追踪到英伟达服务器被转运至中国，涉嫌违反出口管制。"
+    },
+    {
+      "time": "2026-12-12 12:01 (北京时间)",
+      "ts": 1797048063.292343,
+      "target": "NVDA",
+      "title": "Nvidia trades chip sales for rentals, taking on risks of aging hardware",
+      "summary": "英伟达从芯片销售转向租赁模式，承担老化硬件风险。"
     }
   ]
 }
