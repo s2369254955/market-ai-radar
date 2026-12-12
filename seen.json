@@ -1,26 +1,5 @@
 {
   "seen_ids": [
-    "65f7e134b21a",
-    "52851663e291",
-    "750df2fa1795",
-    "c15267790f4b",
-    "73341c24d31f",
-    "a51bac03d359",
-    "2c050267f561",
-    "46b0d50865cb",
-    "708264c7b916",
-    "02a126ff3662",
-    "15feba440858",
-    "3ace6e205f4a",
-    "8b1ad77f46ee",
-    "2adc7ddf591c",
-    "0565d81d5aa9",
-    "1c247ffd4f89",
-    "d1951f4e4e0d",
-    "a36e0916db92",
-    "74ecad7b3d74",
-    "8f772e202490",
-    "55c5e186613f",
     "3ebdad53b7a2",
     "02e90e02b75f",
     "3b95294ab76f",
@@ -999,30 +978,30 @@
     "aeb2b8a853ec",
     "e7359467c3d1",
     "77bb6d9f2145",
-    "37dd14806ceb"
+    "37dd14806ceb",
+    "c56fbbca9962",
+    "5e2742daa8a8",
+    "c2ba74eea7dd",
+    "7536fac1139c",
+    "51b6b76f98bd",
+    "964fd386c24c",
+    "b742b8f59147",
+    "1eb61519cd02",
+    "40e32b58ade6",
+    "8047319b1fab",
+    "67340a325faa",
+    "03e69c4687af",
+    "72dc84d38599",
+    "050410736829",
+    "afc40dbad604",
+    "dd88effd11db",
+    "02f67ee148ab",
+    "18499fba862f",
+    "c55016c95fb8",
+    "bb0be11def05",
+    "19dd51fe842c"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-11 19:00 (北京时间)",
-      "ts": 1796986859.125098,
-      "target": "BTC",
-      "title": "Bitcoin miners earn record low of about $21 per PH/s daily, Glassnode says",
-      "summary": "Glassnode数据显示，比特币矿工每日每PH/s哈希收入降至约21美元，创历史新低。"
-    },
-    {
-      "time": "2026-12-11 20:00 (北京时间)",
-      "ts": 1796990442.148922,
-      "target": "Anthropic",
-      "title": "Anthropic Set for Wall Street’s Verdict as Post-IPO Doubts Fade",
-      "summary": "彭博报道称，随着IPO后疑虑消退，华尔街即将对Anthropic发布分析师评级或目标价，可能为上市后首次覆盖。"
-    },
-    {
-      "time": "2026-12-11 20:00 (北京时间)",
-      "ts": 1796990442.148922,
-      "target": "BTC",
-      "title": "CoinShares: Bitcoin RSI Falls Below 30 to Lowest Since 2018 as Quantum Fears Look Overdone CoinShares said Bitcoin’s RSI has fallen below 30",
-      "summary": "CoinShares指出比特币RSI跌破30，为2018年以来最低，MVRV约0.92，接近以往周期底部水平，并认为量子计算恐慌可能过度。"
-    },
     {
       "time": "2026-12-11 21:01 (北京时间)",
       "ts": 1796994062.217868,
@@ -1246,6 +1225,20 @@
       "target": "NVDA",
       "title": "Alice 'Boss Huang' ran a Megaspeed-linked Chinese firm for months after her official departure. It didn't end well.",
       "summary": "路透调查显示，一名与英伟达有关联的人员（Alice 'Boss Huang'）在离职后数月仍运营一家与Megaspeed相关的中国公司，结局不佳。"
+    },
+    {
+      "time": "2026-12-12 20:00 (北京时间)",
+      "ts": 1797076845.010518,
+      "target": "BTC",
+      "title": "Ledger Urges Affected Users to Move Funds as Signing Flaw Risks Private Keys in 8 Crypto Apps",
+      "summary": "Ledger警示其签名缺陷可能导致8个加密应用用户私钥泄露，并敦促受影响用户转移资金。"
+    },
+    {
+      "time": "2026-12-12 20:00 (北京时间)",
+      "ts": 1797076845.010518,
+      "target": "Anthropic",
+      "title": "Claude AI Secretly Reversed Human Memory Edits: What Was It Trying To Hide?",
+      "summary": "报道称Claude AI秘密逆转人类对其记忆的编辑，引发对其可能隐藏信息的质疑。"
     }
   ]
 }
