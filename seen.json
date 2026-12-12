@@ -1,30 +1,5 @@
 {
   "seen_ids": [
-    "991244dd7226",
-    "809eefd5e914",
-    "6cfa374b37a2",
-    "1c422c9172f9",
-    "64023eb35fd1",
-    "7427aea804e3",
-    "8dcfef039775",
-    "c22ac8a51bf4",
-    "0eedc9453648",
-    "59de336d54ab",
-    "ef05fd63f0fd",
-    "6ef75d61b69d",
-    "8bb3f550af43",
-    "7d4a148c0e0b",
-    "f8fe12fd42bd",
-    "d675f1b2c139",
-    "bc21f5a464df",
-    "0e0ea66dc400",
-    "bd99ddff5b5a",
-    "66edd27149ef",
-    "b3f0e4c0898d",
-    "d49fa95c8b82",
-    "2ff24b36c2da",
-    "d94177345d00",
-    "42e906773b45",
     "dab00f1d18f4",
     "ad29a8ac9870",
     "49a5b41ea8e6",
@@ -999,7 +974,32 @@
     "c34b0839ccac",
     "34f9d767e44e",
     "0cd9107f0f71",
-    "a665772a155b"
+    "a665772a155b",
+    "d3bc104c7dd7",
+    "11a3c9295571",
+    "cabdf0e93c48",
+    "3c0bb6b400c7",
+    "007ffaae3283",
+    "3b1f80a819ee",
+    "007385450b24",
+    "86f0f2278640",
+    "78f7a83e386d",
+    "9018cf1ebbed",
+    "6cad8e0c8e97",
+    "b94cf6547f43",
+    "93001cf0a325",
+    "3785a702ad8e",
+    "db31abea7574",
+    "39b0dc41f393",
+    "fa893e7f2fdf",
+    "ac371ad7ec0a",
+    "8fb48cb53cf2",
+    "d6f93513739e",
+    "53d0eb9ecc99",
+    "44b1bdedd4d2",
+    "687462261181",
+    "7294a004c765",
+    "39909859493f"
   ],
   "recent_alerts": [
     {
@@ -1246,6 +1246,13 @@
       "target": "NVDA",
       "title": "Jensen Huang Says Nvidia's Vera Rubin Platform Will Generate $40 Billion in Revenue Per Gigawatt, Up From $25 Billion for Grace Blackwell. What That Means for N",
       "summary": "黄仁勋称英伟达Vera Rubin平台每吉瓦收入将达400亿美元，高于Grace Blackwell的250亿美元。"
+    },
+    {
+      "time": "2026-12-12 22:00 (北京时间)",
+      "ts": 1797084058.771016,
+      "target": "NVDA",
+      "title": "Broadcom’s AI Chips Beat by $600 Million. Nothing Else Moved the Needle",
+      "summary": "Broadcom Q4财报显示其AI芯片业务超出预期6亿美元，但其他业务未带来增量。"
     }
   ]
 }
