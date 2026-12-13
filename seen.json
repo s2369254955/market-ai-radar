@@ -1,24 +1,5 @@
 {
   "seen_ids": [
-    "e774978bba12",
-    "f1333f5e4cbe",
-    "273bb4ca7ffc",
-    "efba522ffce2",
-    "3839528860b9",
-    "86dbb95e6680",
-    "44864bbac0ff",
-    "921ec19b3474",
-    "83a7d989e396",
-    "3b86ab6cd5e6",
-    "0d1ed14a61d3",
-    "64a3d69288cb",
-    "3644123c39c4",
-    "8abe46d7cd54",
-    "5f42c9a8ff5b",
-    "e61f59468847",
-    "c2e8682a4b81",
-    "0194226ef750",
-    "bae6c1f35cef",
     "e9adc3896ac2",
     "3c5232c9d103",
     "34886ea892e3",
@@ -999,7 +980,26 @@
     "bea2028ffe51",
     "6fcb6d4c4d5f",
     "ad692ff258e6",
-    "e614a6113af4"
+    "e614a6113af4",
+    "f5bbe9d6655d",
+    "394f7c409e37",
+    "12f9b28e7257",
+    "dc98284a490a",
+    "e24cce4c5534",
+    "91161d2dc696",
+    "01bc85bdd56a",
+    "75f828cedcf9",
+    "c85b493546e1",
+    "6411a8c270f6",
+    "c4fd2cbf15ff",
+    "bed3a1d0a0ab",
+    "eceaae677895",
+    "2f725cdb064c",
+    "627e15ecb476",
+    "1f9764a34090",
+    "3ca3e1ffa5a0",
+    "0cb8abd347c3",
+    "0b3a765fd14d"
   ],
   "recent_alerts": [
     {
@@ -1204,6 +1204,13 @@
       "target": "Anthropic",
       "title": "Anthropic joins the Nasdaq 100 just one month after its IPO.",
       "summary": "Anthropic 在 IPO 仅一个月后宣布加入纳斯达克100指数。"
+    },
+    {
+      "time": "2026-12-13 14:00 (北京时间)",
+      "ts": 1797141634.121364,
+      "target": "BTC",
+      "title": "Bitcoin Bears Take a Hit: Nearly 8,000 BTC in Shorts Liquidated on Binance",
+      "summary": "币安上近8000 BTC空头头寸被清算，显示短期轧空压力。"
     }
   ]
 }
