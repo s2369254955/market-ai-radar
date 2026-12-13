@@ -1,28 +1,5 @@
 {
   "seen_ids": [
-    "8474d52b86fb",
-    "0de424b4c4a2",
-    "7994f2545d32",
-    "28a8a706abaa",
-    "95a168345c8e",
-    "fc745b0e2108",
-    "95f1a6bf5718",
-    "11b94ecafadf",
-    "97b39a32111e",
-    "35d2480628c8",
-    "c5face708e5c",
-    "1b5f9ab0aedb",
-    "65d281583250",
-    "54aab8e54cf0",
-    "fc6852737b81",
-    "8de6b1fa1212",
-    "02c92b983ec5",
-    "df94b981110c",
-    "de518757c547",
-    "fe15ca67c9c4",
-    "3626ceeb1ffb",
-    "523035fd6881",
-    "01e5cf2e580c",
     "31e412ed2c62",
     "99eb28ca598e",
     "7b4ecf84bbf2",
@@ -999,7 +976,30 @@
     "af359c77590d",
     "1a3ab0717209",
     "0e1520db945f",
-    "674650fc74c7"
+    "674650fc74c7",
+    "a84967a94813",
+    "0abf24196c89",
+    "00741400d80e",
+    "7ef1867ae073",
+    "e948b9276429",
+    "07e87855448b",
+    "d9119f852c61",
+    "356b564ed24e",
+    "06d99b5c08c7",
+    "fd27aebe838f",
+    "c7cb1d13c9a5",
+    "e1c737533f0e",
+    "1a2f89470b21",
+    "23bdcd3a9f51",
+    "955958fed5d0",
+    "896ba11c88e3",
+    "0ec6de4764d3",
+    "e08c9d4fb6b4",
+    "23d28493c08c",
+    "76070db4c394",
+    "9137bd592820",
+    "fe9a9d1135ac",
+    "3eb1937ef63c"
   ],
   "recent_alerts": [
     {
@@ -1239,6 +1239,13 @@
       "target": "NVDA",
       "title": "Trump and Xi prepare to meet again as Nvidia fallout leaves a rockier path for US-China relations",
       "summary": "据报道特朗普与习近平准备再次会晤，英伟达相关出口管制事件使中美关系面临更多障碍。"
+    },
+    {
+      "time": "2026-12-13 21:00 (北京时间)",
+      "ts": 1797166854.121817,
+      "target": "BTC",
+      "title": "Ledger Taproot flaw prompts warning to move bitcoin today",
+      "summary": "Ledger 硬件钱包被曝与 Taproot 相关的安全漏洞，警告用户立即转移比特币。"
     }
   ]
 }
