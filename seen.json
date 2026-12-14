@@ -1,33 +1,5 @@
 {
   "seen_ids": [
-    "ce612ae02fe1",
-    "1fe4feee8269",
-    "142c6d0dd30f",
-    "69a1786260f1",
-    "fdccbca46adf",
-    "ebdc72e7a4e2",
-    "86f639f27f35",
-    "014bb6fd8e26",
-    "138baf73bfa0",
-    "36a4d450daa6",
-    "6bca3becf917",
-    "59c003e46d98",
-    "f33e6d1b4391",
-    "f7071da72ba9",
-    "e7eed2ae543c",
-    "0cf40d11b6d6",
-    "965cf493239e",
-    "27ce173ee19a",
-    "4955d3ba6547",
-    "783db7a359ee",
-    "e8bfd082d121",
-    "c325e7bc6b31",
-    "b724f562adbb",
-    "f9cdcca4a227",
-    "e9f1c4301b39",
-    "856dd6c88d33",
-    "f89a525d988b",
-    "d0813d155156",
     "1662583905ce",
     "d16d6276d013",
     "06831a4727d4",
@@ -999,7 +971,35 @@
     "6c143187b78a",
     "f17d58324db9",
     "1040bdaf1a4e",
-    "3291851c25a1"
+    "3291851c25a1",
+    "0e1fecc87e62",
+    "f2f1fd271050",
+    "1c097c757ba5",
+    "ffac72ee885f",
+    "1f7898d1e988",
+    "49b0b27c0415",
+    "4132711691af",
+    "025a9ac26330",
+    "4126bef0f81a",
+    "8372429d62dc",
+    "d21b629dd575",
+    "759214cab889",
+    "4f9fa4170a64",
+    "4a1cf119ae82",
+    "3a643158a5bf",
+    "2e64723764ef",
+    "acf9f44d71b9",
+    "4e2919803d45",
+    "c0a957797af1",
+    "6a6791c6d677",
+    "862774bbef0a",
+    "f3a848a709fa",
+    "123b13fe4617",
+    "4ad50aefeac5",
+    "f85a7e64604c",
+    "e4d2160fad6b",
+    "6e01cefc94f5",
+    "1d2cbd6294dd"
   ],
   "recent_alerts": [
     {
@@ -1260,6 +1260,27 @@
       "target": "跨标的",
       "title": "‘Let’s Act Before There’s a Catastrophe:’ Microsoft President Demands AI Rules While Dario Amodei Calls for Pause",
       "summary": "微软总裁要求制定 AI 规则，Anthropic CEO Dario Amodei 呼吁暂停 AI 开发。"
+    },
+    {
+      "time": "2026-12-14 16:00 (北京时间)",
+      "ts": 1797235245.72486,
+      "target": "BTC",
+      "title": "BTC Price Prediction: Binance Open Interest Falls 62%",
+      "summary": "币安比特币永续合约未平仓合约量骤降62%，显示杠杆大规模出清或清算。"
+    },
+    {
+      "time": "2026-12-14 16:00 (北京时间)",
+      "ts": 1797235245.72486,
+      "target": "NVDA",
+      "title": "Nvidia: Evercore cuts price target on rising neocloud financing risks",
+      "summary": "Evercore 因新云厂商融资风险上升下调英伟达目标价。"
+    },
+    {
+      "time": "2026-12-14 16:00 (北京时间)",
+      "ts": 1797235245.72486,
+      "target": "Anthropic",
+      "title": "Anthropic PBC (ANT) Publicly Clashes Over China Chip Rules With A Key Supplier",
+      "summary": "Anthropic 与一家关键供应商就中国芯片规则发生公开冲突。"
     }
   ]
 }
