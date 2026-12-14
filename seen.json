@@ -1,24 +1,5 @@
 {
   "seen_ids": [
-    "9d97ef8046f7",
-    "d753adac2e6e",
-    "bb4c16d0b1c5",
-    "1ea0a8883298",
-    "c1b8651cb9c3",
-    "47e90eb04688",
-    "ea3b5762ba7f",
-    "7e1157e070a5",
-    "4095dbafe428",
-    "83c093682786",
-    "63e4aac0f7f1",
-    "2dda651d3b3c",
-    "7450149d8c65",
-    "28409e396838",
-    "b33beccbf056",
-    "b58da31226c7",
-    "763c407370b0",
-    "9c23af251779",
-    "617cef68b1ef",
     "f48bdba56573",
     "b839a1ec2459",
     "c3ed5607f6f5",
@@ -999,7 +980,26 @@
     "7aa0382a3d02",
     "4bec0705a7a4",
     "8dafcd0afbae",
-    "c7371413858c"
+    "c7371413858c",
+    "abf0f3ab33ee",
+    "4e95027f9d87",
+    "58b3d220e1cd",
+    "205a951bef49",
+    "24d84d39219c",
+    "2515f5fd869e",
+    "6a693f0240c2",
+    "6e7dd020812f",
+    "744e4d73b92e",
+    "a0f32fe8488e",
+    "48b6190ef78d",
+    "91f94c06963a",
+    "5191831283b6",
+    "5701d6e141f3",
+    "c0dd5f99b0d4",
+    "d010f2dd41e5",
+    "333b793cce61",
+    "db41d4f27f28",
+    "c8c6ebaeeac8"
   ],
   "recent_alerts": [
     {
@@ -1288,6 +1288,13 @@
       "target": "NVDA",
       "title": "Nvidia in talks with Nscale on financing its West Virginia data center - NYT (NVDA)",
       "summary": "英伟达正与Nscale洽谈为其西弗吉尼亚数据中心提供融资。"
+    },
+    {
+      "time": "2026-12-15 02:01 (北京时间)",
+      "ts": 1797271282.365408,
+      "target": "Anthropic",
+      "title": "Anthropic, GM, and Hilton stocks set to join the Nasdaq-100 next week, while CoreWeave will get booted",
+      "summary": "Anthropic与通用汽车、希尔顿股票将于下周纳入纳斯达克100指数，CoreWeave将被剔除。"
     }
   ]
 }
