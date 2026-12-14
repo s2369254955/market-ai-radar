@@ -1,7 +1,5 @@
 {
   "seen_ids": [
-    "36418d1225ee",
-    "24b64bc34e61",
     "ce612ae02fe1",
     "1fe4feee8269",
     "142c6d0dd30f",
@@ -999,16 +997,11 @@
     "623120d8c286",
     "fb4cfb8ee7db",
     "6c143187b78a",
-    "f17d58324db9"
+    "f17d58324db9",
+    "1040bdaf1a4e",
+    "3291851c25a1"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-13 15:00 (北京时间)",
-      "ts": 1797145233.482987,
-      "target": "BTC",
-      "title": "Babylon Bitcoin Staking Deposits Plunge 92% as Kraken Pulls 33,000 BTC",
-      "summary": "Kraken从Babylon比特币质押协议提取33,000枚BTC，导致Babylon质押存款暴跌92%。"
-    },
     {
       "time": "2026-12-13 16:00 (北京时间)",
       "ts": 1797148855.245143,
