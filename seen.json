@@ -1,30 +1,5 @@
 {
   "seen_ids": [
-    "1662583905ce",
-    "d16d6276d013",
-    "06831a4727d4",
-    "26b74cde8fac",
-    "a4dbaf813744",
-    "f269e7f73e12",
-    "a048e426d02a",
-    "adcef9adae97",
-    "d203fc830baf",
-    "c63fce95cf7e",
-    "3949236b6661",
-    "76a769c182c9",
-    "52707b809d48",
-    "081d9b5321a4",
-    "b4fc148665ec",
-    "a8cd1672c110",
-    "fbd26e8b35c9",
-    "3e1c6c3f8531",
-    "4005e7e292f2",
-    "0cb0ac5d3497",
-    "cc1ba2954121",
-    "17752a6501a8",
-    "9d443ee2ab7b",
-    "7a3e43064443",
-    "9ebf3c7e645c",
     "7f968c254ade",
     "fd8d3073918b",
     "e82df74bc18c",
@@ -999,30 +974,34 @@
     "f85a7e64604c",
     "e4d2160fad6b",
     "6e01cefc94f5",
-    "1d2cbd6294dd"
+    "1d2cbd6294dd",
+    "1af2d394d26f",
+    "1ef8aa239990",
+    "123db2836a77",
+    "01496227e859",
+    "4e4635d3e4a4",
+    "65258b9fc584",
+    "479c578eb686",
+    "8cb16908ba6c",
+    "534b0b900b49",
+    "5ad8be8500cf",
+    "d2f2fbd12557",
+    "5b66a2bc6cea",
+    "321b334456bb",
+    "c1c7728e8ae6",
+    "0e1d724ca84c",
+    "5d3f997231c0",
+    "6c69f95a401b",
+    "994b55e790d8",
+    "6ab9934c51a0",
+    "f7f2661fd266",
+    "92c5e32106c3",
+    "ae4b1b0b0aea",
+    "7438cc6bfcfa",
+    "249f6c6f1930",
+    "3f82c459dd86"
   ],
   "recent_alerts": [
-    {
-      "time": "2026-12-13 16:00 (北京时间)",
-      "ts": 1797148855.245143,
-      "target": "NVDA",
-      "title": "Blackwell GPU fingerprints found in six Chinese AI labs' models",
-      "summary": "六家中国 AI 实验室的模型中发现 Blackwell GPU 指纹。"
-    },
-    {
-      "time": "2026-12-13 17:00 (北京时间)",
-      "ts": 1797152448.529994,
-      "target": "NVDA",
-      "title": "Key facts: NVIDIA Reports $668B Exposure; Shares Fall; CEO Apologizes",
-      "summary": "英伟达披露6680亿美元风险敞口，股价下跌，CEO道歉。"
-    },
-    {
-      "time": "2026-12-13 17:00 (北京时间)",
-      "ts": 1797152448.529994,
-      "target": "Anthropic",
-      "title": "OpenAI Launches GPT-6.3 Astra To Keep Pace With Anthropic",
-      "summary": "OpenAI发布GPT-6.3 Astra模型，旨在追赶Anthropic。"
-    },
     {
       "time": "2026-12-13 18:01 (北京时间)",
       "ts": 1797156061.187309,
@@ -1281,6 +1260,13 @@
       "target": "Anthropic",
       "title": "Anthropic PBC (ANT) Publicly Clashes Over China Chip Rules With A Key Supplier",
       "summary": "Anthropic 与一家关键供应商就中国芯片规则发生公开冲突。"
+    },
+    {
+      "time": "2026-12-14 17:01 (北京时间)",
+      "ts": 1797238898.2205,
+      "target": "BTC",
+      "title": "A New Rule Opens 401(k)s to Crypto. Bitcoin Fits Best.",
+      "summary": "美国一项新规则允许 401(k) 退休账户投资加密货币，报道认为比特币最适合。"
     }
   ]
 }
